@@ -1,0 +1,6 @@
+{
+  "name": "Oldboys FC",
+  "description": "Landing page e portal oficial do Oldboys FC - Notícias, elenco, histórico de partidas, classificação e loja oficial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,304 @@
+import React, { useState } from 'react';
+import { Calendar, Trophy, MapPin, CheckCircle, Clock, ChevronRight, Award, Shield } from 'lucide-react';
+import { NEXT_MATCH, STANDINGS } from '../data/mockData';
+import { useClubData } from '../context/ClubDataContext';
+import { Match } from '../types';
+import { MatchDetailModal } from './MatchDetailModal';
+
+interface MatchesSectionProps {
+  onOpenBookMatch: () => void;
+}
+
+export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch }) => {
+  const { matchHistory } = useClubData();
+  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [activeTab, setActiveTab] = useState<'historico' | 'tabela'>('historico');
+
+  return (
+    <section id="jogos" className="py-16 lg:py-24 bg-[#0B192C] text-slate-100 border-t border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Section Header */}
+        <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
+            <Trophy className="w-3.5 h-3.5" />
+            <span>Calendário & Desempenho</span>
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-black font-serif text-white tracking-tight">
+            JOGOS & CLASSIFICAÇÃO
+          </h2>
+          <p className="text-slate-400 text-sm sm:text-base">
+            Acompanhe o próximo duelo do Oldboys FC, confira os resultados dos jogos recentes e a tabela atualizada da competição.
+          </p>
+        </div>
+
+        {/* Big Next Match Card */}
+        <div className="bg-gradient-to-br from-slate-900 via-[#0D1E36] to-slate-900 border-2 border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl mb-12 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
+            
+            {/* Match info left */}
+            <div className="space-y-4 text-center lg:text-left flex-1">
+              <span className="inline-block bg-amber-500 text-slate-950 font-black text-xs px-3 py-1 rounded-md uppercase tracking-wider shadow-md">
+                Próximo Confronto Oficial
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black text-white font-serif">
+                {NEXT_MATCH.competition}
+              </h3>
+              <div className="space-y-2 text-xs sm:text-sm text-slate-300">
+                <p className="flex items-center justify-center lg:justify-start gap-2 text-amber-400 font-semibold">
+                  <Calendar className="w-4 h-4" />
+                  <span>Sábado, 15 de Agosto de 2026 às 15:00h</span>
+                </p>
+                <p className="flex items-center justify-center lg:justify-start gap-2">
+                  <MapPin className="w-4 h-4 text-amber-400" />
+                  <span>{NEXT_MATCH.venue}</span>
+                </p>
+              </div>
+            </div>
+
+            {/* Teams Matchup Center */}
+            <div className="flex items-center justify-center gap-6 sm:gap-10 py-4 px-6 bg-slate-950/80 rounded-2xl border border-slate-800 w-full lg:w-auto">
+              {/* Home Team */}
+              <div className="flex flex-col items-center gap-2 text-center min-w-[100px]">
+                <img
+                  src={NEXT_MATCH.homeTeam.logoUrl}
+                  alt={NEXT_MATCH.homeTeam.name}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-amber-500/50 p-1 object-cover bg-slate-900 shadow-lg"
+                  referrerPolicy="no-referrer"
+                />
+                <span className="font-black text-sm sm:text-base text-white">{NEXT_MATCH.homeTeam.name}</span>
+                <span className="text-[10px] uppercase font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">Mandante</span>
+              </div>
+
+              {/* VS Divider */}
+              <div className="flex flex-col items-center">
+                <span className="text-2xl sm:text-3xl font-black text-amber-400 font-serif">VS</span>
+                <span className="text-[10px] font-bold text-slate-400 mt-1 uppercase">15:00</span>
+              </div>
+
+              {/* Away Team */}
+              <div className="flex flex-col items-center gap-2 text-center min-w-[100px]">
+                <img
+                  src={NEXT_MATCH.awayTeam.logoUrl}
+                  alt={NEXT_MATCH.awayTeam.name}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-slate-700 p-1 object-cover bg-slate-900 shadow-lg"
+                  referrerPolicy="no-referrer"
+                />
+                <span className="font-black text-sm sm:text-base text-white">{NEXT_MATCH.awayTeam.name}</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded">Visitante</span>
+              </div>
+            </div>
+
+            {/* Ticket & Book CTA Right */}
+            <div className="flex flex-col gap-3 w-full sm:w-auto">
+              <button
+                onClick={onOpenBookMatch}
+                className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-6 py-3.5 rounded-xl shadow-lg transition-all text-sm uppercase tracking-wider text-center"
+              >
+                Garantir Entrada VIP
+              </button>
+              <button
+                onClick={() => setSelectedMatch(NEXT_MATCH)}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-6 py-3 rounded-xl border border-slate-700 text-xs text-center transition-colors"
+              >
+                Detalhes da Partida
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        {/* View Switcher Tabs (Histórico vs Tabela) */}
+        <div className="flex justify-center mb-8">
+          <div className="bg-slate-900 p-1.5 rounded-2xl border border-slate-800 inline-flex gap-2">
+            <button
+              onClick={() => setActiveTab('historico')}
+              className={`px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                activeTab === 'historico'
+                  ? 'bg-amber-500 text-slate-950 shadow-md'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Histórico de Jogos Recentes
+            </button>
+            <button
+              onClick={() => setActiveTab('tabela')}
+              className={`px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                activeTab === 'tabela'
+                  ? 'bg-amber-500 text-slate-950 shadow-md'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Tabela de Classificação
+            </button>
+          </div>
+        </div>
+
+        {/* Tab 1: Match History Grid */}
+        {activeTab === 'historico' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fadeIn">
+            {matchHistory.map((m) => (
+              <div
+                key={m.id}
+                onClick={() => setSelectedMatch(m)}
+                className="group cursor-pointer bg-slate-900 border border-slate-800 hover:border-amber-500/40 rounded-2xl p-5 shadow-lg transition-all hover:-translate-y-1"
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-xs">
+                  <span className="font-bold text-amber-400">{m.competition}</span>
+                  <span className="text-slate-400 font-medium">{m.date}</span>
+                </div>
+
+                <div className="py-4 flex items-center justify-between gap-4">
+                  {/* Home */}
+                  <div className="flex items-center gap-3 flex-1">
+                    <img
+                      src={m.homeTeam.logoUrl}
+                      alt={m.homeTeam.name}
+                      className="w-10 h-10 rounded-full border border-slate-700 bg-slate-950 p-0.5 object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                    <span className="font-bold text-sm text-white">{m.homeTeam.name}</span>
+                  </div>
+
+                  {/* Score */}
+                  <div className="bg-slate-950 px-4 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
+                    <span className="text-xl font-black text-amber-400 font-serif">{m.homeTeam.score}</span>
+                    <span className="text-xs font-bold text-slate-500">-</span>
+                    <span className="text-xl font-black text-amber-400 font-serif">{m.awayTeam.score}</span>
+                  </div>
+
+                  {/* Away */}
+                  <div className="flex items-center justify-end gap-3 flex-1 text-right">
+                    <span className="font-bold text-sm text-white">{m.awayTeam.name}</span>
+                    <img
+                      src={m.awayTeam.logoUrl}
+                      alt={m.awayTeam.name}
+                      className="w-10 h-10 rounded-full border border-slate-700 bg-slate-950 p-0.5 object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                  <span className="truncate">{m.venue}</span>
+                  <span className="text-amber-400 font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    Ver Súmula <ChevronRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Tab 2: League Standings Table */}
+        {activeTab === 'tabela' && (
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl animate-fadeIn">
+            <div className="p-4 sm:p-6 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-white">Classificação - Copa dos Campeões Veteranos</h3>
+                <p className="text-xs text-slate-400">Temporada 2026/27 • Grupo Único</p>
+              </div>
+              <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-bold">
+                1º Lugar: Oldboys FC
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-slate-950/80 text-slate-400 uppercase font-bold text-[11px] tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="p-4 text-center">Pos</th>
+                    <th className="p-4">Clube</th>
+                    <th className="p-4 text-center">PTS</th>
+                    <th className="p-4 text-center">J</th>
+                    <th className="p-4 text-center">V</th>
+                    <th className="p-4 text-center">E</th>
+                    <th className="p-4 text-center">D</th>
+                    <th className="p-4 text-center hidden sm:table-cell">GP</th>
+                    <th className="p-4 text-center hidden sm:table-cell">GC</th>
+                    <th className="p-4 text-center">SG</th>
+                    <th className="p-4 text-center hidden md:table-cell">Forma</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 font-medium">
+                  {STANDINGS.map((row) => {
+                    const isOldboys = row.teamName === 'Oldboys FC';
+                    return (
+                      <tr
+                        key={row.position}
+                        className={`transition-colors ${
+                          isOldboys ? 'bg-amber-500/10 hover:bg-amber-500/15 font-bold' : 'hover:bg-slate-800/40'
+                        }`}
+                      >
+                        <td className="p-4 text-center">
+                          <span
+                            className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black ${
+                              row.position === 1
+                                ? 'bg-amber-500 text-slate-950'
+                                : row.position <= 3
+                                ? 'bg-slate-800 text-amber-400'
+                                : 'text-slate-400'
+                            }`}
+                          >
+                            {row.position}
+                          </span>
+                        </td>
+                        <td className="p-4 flex items-center gap-3">
+                          <img
+                            src={row.logoUrl}
+                            alt={row.teamName}
+                            className="w-7 h-7 rounded-full object-cover border border-slate-700"
+                            referrerPolicy="no-referrer"
+                          />
+                          <span className={isOldboys ? 'text-amber-400 font-extrabold text-base' : 'text-white'}>
+                            {row.teamName}
+                          </span>
+                        </td>
+                        <td className="p-4 text-center font-black text-amber-400 text-base">{row.points}</td>
+                        <td className="p-4 text-center">{row.played}</td>
+                        <td className="p-4 text-center text-emerald-400">{row.wins}</td>
+                        <td className="p-4 text-center text-amber-300">{row.draws}</td>
+                        <td className="p-4 text-center text-rose-400">{row.losses}</td>
+                        <td className="p-4 text-center hidden sm:table-cell">{row.goalsFor}</td>
+                        <td className="p-4 text-center hidden sm:table-cell">{row.goalsAgainst}</td>
+                        <td className="p-4 text-center font-bold">
+                          {row.goalsFor - row.goalsAgainst > 0
+                            ? `+${row.goalsFor - row.goalsAgainst}`
+                            : row.goalsFor - row.goalsAgainst}
+                        </td>
+                        <td className="p-4 text-center hidden md:table-cell">
+                          <div className="flex items-center justify-center gap-1">
+                            {row.form.map((f, i) => (
+                              <span
+                                key={i}
+                                className={`w-5 h-5 rounded text-[10px] font-black flex items-center justify-center ${
+                                  f === 'W'
+                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                                    : f === 'D'
+                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                                    : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                                }`}
+                              >
+                                {f}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* Match Detail Modal */}
+      <MatchDetailModal match={selectedMatch} onClose={() => setSelectedMatch(null)} />
+    </section>
+  );
+};
