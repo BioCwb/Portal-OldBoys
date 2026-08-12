@@ -29,14 +29,14 @@ export const NEWS_ARTICLES: NewsArticle[] = [
     readTime: '3 min de leitura',
     featured: true,
     summary:
-      'Com grande atuação do artilheiro Roberto "Canhota", o Oldboys FC superou o rival FC União e assumiu a liderança isolada da Copa dos Campeões Veteranos.',
-    content: `Em uma tarde ensolarada e repleta de torcedores no Estádio Municipal, o Oldboys FC mostrou por que a paixão e o talento não envelhecem. O confronto contra o tradicional FC União começou elétrico.
+      'Com grande atuação do artilheiro Tom "Canhota", o Oldboys FC superou o rival FC Fanaticos e classificou para a final da Copa Barro Preto de Veteranos.',
+    content: `Em uma tarde ensolarada e repleta de torcedores no Estádio Campo do Jacó, o Oldboys FC mostrou por que a paixão e o talento não envelhecem. O confronto contra o tradicional FC Fanatico começou elétrico.
 
-Aos 14 minutos da primeira etapa, após rápida troca de passes no meio-campo orquestrada por Carlos "Maestro", o camisa 9 Roberto "Canhota" acertou um chutaço no ângulo esquerdo sem chances para o goleiro adversário.
+Aos 14 minutos da primeira etapa, após rápida troca de passes no meio-campo orquestrada por Petronio "Maestro", o camisa 9 Tom "Canhota" acertou um chutaço no ângulo direito sem chances para o goleiro adversário.
 
-No segundo tempo, o rival empatou de cabeça em cobrança de escanteio. Porém, a reação do Oldboys FC foi fulminante: mais dois gols selaram o placar final em 3x1. Com esse resultado, o Oldboys soma 18 pontos e consolida o primeiro lugar na tabela.
+No segundo tempo, o rival empatou de cabeça em cobrança de escanteio. Porém, a reação do Oldboys FC foi fulminante: mais dois gols selaram o placar final em 3x1. Com esse resultado, o Oldboys consolida o primeiro vaga na final.
 
-"A equipe manteve a intensidade e o foco tático do início ao fim. Dedicamos essa vitória a todos os sócios e veteranos que nos apoiam nas arquibancadas", declarou o treinador e fundador Nelson Silva.`,
+"A equipe manteve a intensidade e o foco tático do início ao fim. Dedicamos essa vitória a todos os sócios e veteranos que nos apoiam nas arquibancadas", declarou o treinador e fundador Nica.`,
     imageUrl: heroImg,
   },
   {
