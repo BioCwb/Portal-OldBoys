@@ -14,6 +14,9 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [activeTab, setActiveTab] = useState<'historico' | 'tabela'>('historico');
 
+  // Dynamically find upcoming match from club data (or fallback)
+  const upcomingMatch = matchHistory.find((m) => m.status === 'UPCOMING') || matchHistory[0] || NEXT_MATCH;
+
   return (
     <section id="jogos" className="py-16 lg:py-24 bg-[#0B192C] text-slate-100 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -44,16 +47,19 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
                 Próximo Confronto Oficial
               </span>
               <h3 className="text-2xl sm:text-3xl font-black text-white font-serif">
-                {NEXT_MATCH.competition}
+                {upcomingMatch.competition}
               </h3>
               <div className="space-y-2 text-xs sm:text-sm text-slate-300">
                 <p className="flex items-center justify-center lg:justify-start gap-2 text-amber-400 font-semibold">
                   <Calendar className="w-4 h-4" />
-                  <span>Sábado, 15 de Agosto de 2026 às 15:00h</span>
+                  <span>
+                    {upcomingMatch.date}
+                    {upcomingMatch.time ? ` às ${upcomingMatch.time}${upcomingMatch.time.includes('h') ? '' : 'h'}` : ''}
+                  </span>
                 </p>
                 <p className="flex items-center justify-center lg:justify-start gap-2">
                   <MapPin className="w-4 h-4 text-amber-400" />
-                  <span>{NEXT_MATCH.venue}</span>
+                  <span>{upcomingMatch.venue}</span>
                 </p>
               </div>
             </div>
@@ -63,30 +69,30 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
               {/* Home Team */}
               <div className="flex flex-col items-center gap-2 text-center min-w-[100px]">
                 <img
-                  src={NEXT_MATCH.homeTeam.logoUrl}
-                  alt={NEXT_MATCH.homeTeam.name}
+                  src={upcomingMatch.homeTeam?.logoUrl || NEXT_MATCH.homeTeam.logoUrl}
+                  alt={upcomingMatch.homeTeam?.name || 'Mandante'}
                   className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-amber-500/50 p-1 object-cover bg-slate-900 shadow-lg"
                   referrerPolicy="no-referrer"
                 />
-                <span className="font-black text-sm sm:text-base text-white">{NEXT_MATCH.homeTeam.name}</span>
+                <span className="font-black text-sm sm:text-base text-white">{upcomingMatch.homeTeam?.name || 'Oldboys FC'}</span>
                 <span className="text-[10px] uppercase font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">Mandante</span>
               </div>
 
               {/* VS Divider */}
               <div className="flex flex-col items-center">
                 <span className="text-2xl sm:text-3xl font-black text-amber-400 font-serif">VS</span>
-                <span className="text-[10px] font-bold text-slate-400 mt-1 uppercase">15:00</span>
+                <span className="text-[10px] font-bold text-slate-400 mt-1 uppercase">{upcomingMatch.time || '15:00'}</span>
               </div>
 
               {/* Away Team */}
               <div className="flex flex-col items-center gap-2 text-center min-w-[100px]">
                 <img
-                  src={NEXT_MATCH.awayTeam.logoUrl}
-                  alt={NEXT_MATCH.awayTeam.name}
+                  src={upcomingMatch.awayTeam?.logoUrl || NEXT_MATCH.awayTeam.logoUrl}
+                  alt={upcomingMatch.awayTeam?.name || 'Visitante'}
                   className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-slate-700 p-1 object-cover bg-slate-900 shadow-lg"
                   referrerPolicy="no-referrer"
                 />
-                <span className="font-black text-sm sm:text-base text-white">{NEXT_MATCH.awayTeam.name}</span>
+                <span className="font-black text-sm sm:text-base text-white">{upcomingMatch.awayTeam?.name || 'Adversário'}</span>
                 <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded">Visitante</span>
               </div>
             </div>
@@ -100,7 +106,7 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
                 Garantir Entrada VIP
               </button>
               <button
-                onClick={() => setSelectedMatch(NEXT_MATCH)}
+                onClick={() => setSelectedMatch(upcomingMatch)}
                 className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-6 py-3 rounded-xl border border-slate-700 text-xs text-center transition-colors"
               >
                 Detalhes da Partida
@@ -121,7 +127,7 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Histórico de Jogos Recentes
+              Histórico & Compromissos
             </button>
             <button
               onClick={() => setActiveTab('tabela')}
@@ -146,8 +152,22 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
                 className="group cursor-pointer bg-slate-900 border border-slate-800 hover:border-amber-500/40 rounded-2xl p-5 shadow-lg transition-all hover:-translate-y-1"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-xs">
-                  <span className="font-bold text-amber-400">{m.competition}</span>
-                  <span className="text-slate-400 font-medium">{m.date}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-amber-400">{m.competition}</span>
+                    {m.status === 'UPCOMING' && (
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/40">
+                        Agendado
+                      </span>
+                    )}
+                    {m.status === 'LIVE' && (
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">
+                        Ao Vivo
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-slate-400 font-medium">
+                    {m.date} {m.time ? `• ${m.time}` : ''}
+                  </span>
                 </div>
 
                 <div className="py-4 flex items-center justify-between gap-4">
@@ -162,11 +182,17 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
                     <span className="font-bold text-sm text-white">{m.homeTeam.name}</span>
                   </div>
 
-                  {/* Score */}
+                  {/* Score or VS */}
                   <div className="bg-slate-950 px-4 py-2 rounded-xl border border-slate-800 flex items-center gap-2">
-                    <span className="text-xl font-black text-amber-400 font-serif">{m.homeTeam.score}</span>
-                    <span className="text-xs font-bold text-slate-500">-</span>
-                    <span className="text-xl font-black text-amber-400 font-serif">{m.awayTeam.score}</span>
+                    {m.status === 'FINISHED' ? (
+                      <>
+                        <span className="text-xl font-black text-amber-400 font-serif">{m.homeTeam.score ?? 0}</span>
+                        <span className="text-xs font-bold text-slate-500">-</span>
+                        <span className="text-xl font-black text-amber-400 font-serif">{m.awayTeam.score ?? 0}</span>
+                      </>
+                    ) : (
+                      <span className="text-sm font-black text-amber-400 font-serif px-2">VS</span>
+                    )}
                   </div>
 
                   {/* Away */}
@@ -184,7 +210,7 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
                 <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
                   <span className="truncate">{m.venue}</span>
                   <span className="text-amber-400 font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    Ver Súmula <ChevronRight className="w-4 h-4" />
+                    {m.status === 'FINISHED' ? 'Ver Súmula' : 'Ver Detalhes'} <ChevronRight className="w-4 h-4" />
                   </span>
                 </div>
               </div>

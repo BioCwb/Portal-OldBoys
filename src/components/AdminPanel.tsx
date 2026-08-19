@@ -17,14 +17,18 @@ import {
   Copy,
   AlertTriangle,
   Calendar,
+  Clock,
+  MapPin,
+  Sparkles,
   DollarSign,
   Tag,
   Layout,
   Star,
-  Image,
+  Filter,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { useClubData } from '../context/ClubDataContext';
-import { NewsArticle, Player, Match, Product, HeroConfig } from '../types';
+import { NewsArticle, Player, Match, Product, HeroConfig, GalleryItem } from '../types';
 import { CLUB_IMAGES } from '../data/mockData';
 import { ImageUploadField } from './ImageUploadField';
 
@@ -38,6 +42,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     squadPlayers,
     matchHistory,
     storeProducts,
+    galleryItems,
     heroConfig,
     updateHeroConfig,
     addNews,
@@ -52,6 +57,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     addProduct,
     updateProduct,
     deleteProduct,
+    addGalleryItem,
+    updateGalleryItem,
+    deleteGalleryItem,
     resetToDefaults,
     exportDataJSON,
     importDataJSON,
@@ -100,7 +108,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     setIsLoggingIn(false);
   };
 
-  const [activeTab, setActiveTab] = useState<'hero' | 'news' | 'squad' | 'matches' | 'store' | 'config'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'news' | 'squad' | 'matches' | 'store' | 'gallery' | 'config'>('hero');
 
   const [heroForm, setHeroForm] = useState<HeroConfig>(heroConfig);
 
@@ -129,6 +137,74 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
+
+  const [editingGalleryItem, setEditingGalleryItem] = useState<GalleryItem | null>(null);
+  const [isCreatingGalleryItem, setIsCreatingGalleryItem] = useState(false);
+  const [galleryCategoryFilter, setGalleryCategoryFilter] = useState<string>('all');
+
+  const [galleryForm, setGalleryForm] = useState<{
+    title: string;
+    category: GalleryItem['category'];
+    date: string;
+    imageUrl: string;
+    description: string;
+    featured: boolean;
+  }>({
+    title: '',
+    category: 'Jogos',
+    date: new Date().toLocaleDateString('pt-BR'),
+    imageUrl: CLUB_IMAGES.hero,
+    description: '',
+    featured: false,
+  });
+
+  const openCreateGalleryItem = () => {
+    setGalleryForm({
+      title: '',
+      category: 'Jogos',
+      date: new Date().toLocaleDateString('pt-BR'),
+      imageUrl: CLUB_IMAGES.hero,
+      description: '',
+      featured: false,
+    });
+    setIsCreatingGalleryItem(true);
+  };
+
+  const openEditGalleryItem = (item: GalleryItem) => {
+    setEditingGalleryItem(item);
+    setGalleryForm({
+      title: item.title,
+      category: item.category,
+      date: item.date || '',
+      imageUrl: item.imageUrl,
+      description: item.description || '',
+      featured: item.featured || false,
+    });
+  };
+
+  const handleSaveGalleryItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!galleryForm.title || !galleryForm.imageUrl) return;
+
+    const payload = {
+      title: galleryForm.title,
+      category: galleryForm.category,
+      date: galleryForm.date,
+      imageUrl: galleryForm.imageUrl,
+      description: galleryForm.description,
+      featured: galleryForm.featured,
+    };
+
+    if (isCreatingGalleryItem) {
+      addGalleryItem(payload);
+      showStatus('Foto adicionada ao Mural de Memórias!');
+      setIsCreatingGalleryItem(false);
+    } else if (editingGalleryItem) {
+      updateGalleryItem(editingGalleryItem.id, payload);
+      showStatus('Foto atualizada no Mural de Memórias!');
+      setEditingGalleryItem(null);
+    }
+  };
 
   // Backup state
   const [importText, setImportText] = useState('');
@@ -337,6 +413,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   // ----------------------------------------------------
   // MATCH FORM STATE & HANDLERS
   // ----------------------------------------------------
+  const [matchFilterTab, setMatchFilterTab] = useState<'all' | 'upcoming' | 'finished'>('all');
+
   const [matchForm, setMatchForm] = useState<{
     competition: string;
     date: string;
@@ -352,38 +430,63 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     summary: string;
     scorers: string;
   }>({
-    competition: 'Torneio Municipal Master',
-    date: '30/07/2026',
-    time: '16:00',
-    venue: 'Arena Old Boys - Pq. Central',
-    homeName: 'Old Boys FC',
-    homeScore: 3,
+    competition: 'Copa dos Campeões Veteranos - Rodada 8',
+    date: '15/08/2026',
+    time: '15:00',
+    venue: 'Estádio Municipal das Lendas (Campo Principal)',
+    homeName: 'Oldboys FC',
+    homeScore: 0,
     homeLogo: CLUB_IMAGES.crest,
-    awayName: 'Veteranos do Sul',
-    awayScore: 1,
-    awayLogo: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=200',
-    status: 'FINISHED',
-    summary: 'Grande partida com vitória dos veteranos.',
-    scorers: 'Roberto (2x), Carlos Eduardo (1x)',
+    awayName: 'Real Master FC',
+    awayScore: 0,
+    awayLogo: 'https://api.dicebear.com/7.x/identicon/svg?seed=RealMaster',
+    status: 'UPCOMING',
+    summary: 'Próximo confronto decisivo pela liderança do campeonato.',
+    scorers: '',
   });
 
-  const openCreateMatch = () => {
+  const openCreateUpcomingMatch = () => {
     setMatchForm({
-      competition: 'Torneio Municipal Master',
-      date: new Date().toLocaleDateString('pt-BR'),
-      time: '16:00',
-      venue: 'Arena Old Boys - Pq. Central',
-      homeName: 'Old Boys FC',
-      homeScore: 2,
+      competition: 'Copa dos Campeões Veteranos - Rodada 8',
+      date: '15/08/2026',
+      time: '15:00',
+      venue: 'Estádio Municipal das Lendas (Campo Principal)',
+      homeName: 'Oldboys FC',
+      homeScore: 0,
       homeLogo: CLUB_IMAGES.crest,
-      awayName: 'Adversário FC',
+      awayName: 'Real Master FC',
       awayScore: 0,
-      awayLogo: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=200',
-      status: 'FINISHED',
-      summary: 'Partida oficial pela categoria Master.',
-      scorers: 'Alencar, Marcos',
+      awayLogo: 'https://api.dicebear.com/7.x/identicon/svg?seed=RealMaster',
+      status: 'UPCOMING',
+      summary: 'Próximo grande confronto oficial de veteranos.',
+      scorers: '',
     });
+    setEditingMatch(null);
     setIsCreatingMatch(true);
+  };
+
+  const openCreateFinishedMatch = () => {
+    setMatchForm({
+      competition: 'Copa dos Campeões Veteranos',
+      date: new Date().toLocaleDateString('pt-BR'),
+      time: '15:30',
+      venue: 'Estádio Municipal',
+      homeName: 'Oldboys FC',
+      homeScore: 3,
+      homeLogo: CLUB_IMAGES.crest,
+      awayName: 'FC União',
+      awayScore: 1,
+      awayLogo: 'https://api.dicebear.com/7.x/identicon/svg?seed=FCUniao',
+      status: 'FINISHED',
+      summary: 'Grande atuação do Oldboys FC com gols dos artilheiros.',
+      scorers: 'Roberto (2x), Fernando (1x)',
+    });
+    setEditingMatch(null);
+    setIsCreatingMatch(true);
+  };
+
+  const openCreateMatch = () => {
+    openCreateUpcomingMatch();
   };
 
   const openEditMatch = (match: Match) => {
@@ -391,14 +494,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     setMatchForm({
       competition: match.competition,
       date: match.date,
-      time: match.time || '16:00',
+      time: match.time || '15:00',
       venue: match.venue,
       homeName: match.homeTeam.name,
-      homeScore: match.homeTeam.score || 0,
-      homeLogo: match.homeTeam.logoUrl,
+      homeScore: match.homeTeam.score ?? 0,
+      homeLogo: match.homeTeam.logoUrl || CLUB_IMAGES.crest,
       awayName: match.awayTeam.name,
-      awayScore: match.awayTeam.score || 0,
-      awayLogo: match.awayTeam.logoUrl,
+      awayScore: match.awayTeam.score ?? 0,
+      awayLogo: match.awayTeam.logoUrl || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + match.awayTeam.name,
       status: match.status,
       summary: match.summary || '',
       scorers: match.scorers?.join(', ') || '',
@@ -411,20 +514,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       ? matchForm.scorers.split(',').map((s) => s.trim()).filter(Boolean)
       : [];
 
+    const isUpcoming = matchForm.status === 'UPCOMING';
+
     const payload = {
       competition: matchForm.competition,
       date: matchForm.date,
-      time: matchForm.time,
+      time: matchForm.time || '15:00',
       venue: matchForm.venue,
       homeTeam: {
         name: matchForm.homeName,
-        score: Number(matchForm.homeScore),
+        score: isUpcoming ? undefined : Number(matchForm.homeScore),
         logoUrl: matchForm.homeLogo || CLUB_IMAGES.crest,
       },
       awayTeam: {
         name: matchForm.awayName,
-        score: Number(matchForm.awayScore),
-        logoUrl: matchForm.awayLogo || CLUB_IMAGES.crest,
+        score: isUpcoming ? undefined : Number(matchForm.awayScore),
+        logoUrl: matchForm.awayLogo || 'https://api.dicebear.com/7.x/identicon/svg?seed=' + matchForm.awayName,
       },
       status: matchForm.status,
       summary: matchForm.summary,
@@ -433,11 +538,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
     if (isCreatingMatch) {
       addMatch(payload);
-      showStatus('Partida registrada com sucesso!');
+      showStatus(isUpcoming ? 'Próximo compromisso oficial agendado com sucesso!' : 'Resultado do jogo registrado com sucesso!');
       setIsCreatingMatch(false);
     } else if (editingMatch) {
       updateMatch(editingMatch.id, payload);
-      showStatus('Partida atualizada com sucesso!');
+      showStatus('Compromisso / Jogo atualizado com sucesso!');
       setEditingMatch(null);
     }
   };
@@ -796,6 +901,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           </button>
 
           <button
+            onClick={() => setActiveTab('gallery')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'gallery'
+                ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 font-black'
+                : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <ImageIcon className="w-4 h-4" />
+            <span>Mural & Galeria ({galleryItems.length})</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('config')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'config'
@@ -1119,84 +1236,192 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
            ========================================================== */}
         {activeTab === 'matches' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black text-white font-serif">Gerenciar Jogos & Resultados</h2>
-                <p className="text-xs text-slate-400">
-                  Adicione resultados, placares e gols de jogos passados e torneios de veteranos.
+                <h2 className="text-xl font-black text-white font-serif flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-400" />
+                  <span>Gerenciar Jogos & Compromissos</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  Cadastre novos confrontos agendados (Próximo jogo/compromisso oficial do time) ou registre placares e resultados de partidas passadas.
                 </p>
               </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={openCreateUpcomingMatch}
+                  className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs uppercase flex items-center gap-2 shadow-lg shadow-amber-500/20 transition-all hover:scale-105"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Novo Próximo Confronto</span>
+                </button>
+                <button
+                  onClick={openCreateFinishedMatch}
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs uppercase flex items-center gap-2 transition-all hover:border-amber-500/40"
+                >
+                  <Plus className="w-4 h-4 text-amber-400" />
+                  <span>Registrar Resultado</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Filter Tabs */}
+            <div className="flex flex-wrap gap-2 pt-2 border-b border-slate-800 pb-4">
               <button
-                onClick={openCreateMatch}
-                className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs uppercase flex items-center gap-2 shadow-lg shadow-amber-500/20"
+                onClick={() => setMatchFilterTab('all')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  matchFilterTab === 'all'
+                    ? 'bg-amber-500 text-slate-950 font-black shadow-md'
+                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
               >
-                <Plus className="w-4 h-4" />
-                <span>Registrar Jogo</span>
+                Todos os Jogos ({matchHistory.length})
+              </button>
+              <button
+                onClick={() => setMatchFilterTab('upcoming')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  matchFilterTab === 'upcoming'
+                    ? 'bg-amber-500 text-slate-950 font-black shadow-md'
+                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
+              >
+                📅 Próximos Compromissos ({matchHistory.filter((m) => m.status === 'UPCOMING').length})
+              </button>
+              <button
+                onClick={() => setMatchFilterTab('finished')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  matchFilterTab === 'finished'
+                    ? 'bg-amber-500 text-slate-950 font-black shadow-md'
+                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                }`}
+              >
+                ✅ Resultados Anteriores ({matchHistory.filter((m) => m.status === 'FINISHED').length})
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {matchHistory.map((match) => (
-                <div
-                  key={match.id}
-                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg"
-                >
-                  <div className="flex items-center justify-between text-xs pb-3 border-b border-slate-800">
-                    <span className="font-bold text-amber-400 uppercase tracking-wider">{match.competition}</span>
-                    <span className="text-slate-400">{match.date}</span>
-                  </div>
+              {matchHistory
+                .filter((match) => {
+                  if (matchFilterTab === 'upcoming') return match.status === 'UPCOMING';
+                  if (matchFilterTab === 'finished') return match.status === 'FINISHED';
+                  return true;
+                })
+                .map((match, idx) => {
+                  const isUpcoming = match.status === 'UPCOMING';
+                  const isLive = match.status === 'LIVE';
+                  const isFeaturedBanner = isUpcoming && idx === 0;
 
-                  <div className="flex items-center justify-between px-2 py-2">
-                    <div className="flex items-center gap-3 w-5/12">
-                      <img
-                        src={match.homeTeam.logoUrl}
-                        alt={match.homeTeam.name}
-                        className="w-10 h-10 rounded-full object-cover bg-black p-0.5 border border-slate-700"
-                        referrerPolicy="no-referrer"
-                      />
-                      <span className="font-extrabold text-sm text-white truncate">{match.homeTeam.name}</span>
-                    </div>
+                  return (
+                    <div
+                      key={match.id}
+                      className={`bg-slate-900 border rounded-2xl p-5 space-y-4 shadow-lg transition-all ${
+                        isFeaturedBanner
+                          ? 'border-amber-500/60 ring-1 ring-amber-500/30'
+                          : 'border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs pb-3 border-b border-slate-800">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-amber-400 uppercase tracking-wider">{match.competition}</span>
+                          {isUpcoming && (
+                            <span className="bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded">
+                              📅 Agendado
+                            </span>
+                          )}
+                          {isLive && (
+                            <span className="bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-extrabold px-2 py-0.5 rounded animate-pulse">
+                              🔴 Ao Vivo
+                            </span>
+                          )}
+                          {match.status === 'FINISHED' && (
+                            <span className="bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold px-2 py-0.5 rounded">
+                              ✅ Finalizado
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-slate-400 font-semibold">
+                          {match.date} {match.time ? `• ${match.time}` : ''}
+                        </span>
+                      </div>
 
-                    <div className="bg-slate-950 px-4 py-1.5 rounded-xl border border-slate-800 text-lg font-black font-serif text-amber-400">
-                      {match.homeTeam.score} - {match.awayTeam.score}
-                    </div>
+                      <div className="flex items-center justify-between px-2 py-2">
+                        <div className="flex items-center gap-3 w-5/12">
+                          <img
+                            src={match.homeTeam.logoUrl}
+                            alt={match.homeTeam.name}
+                            className="w-10 h-10 rounded-full object-cover bg-black p-0.5 border border-slate-700"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div className="truncate">
+                            <span className="font-extrabold text-sm text-white block truncate">{match.homeTeam.name}</span>
+                            <span className="text-[10px] text-amber-400 font-semibold">Mandante</span>
+                          </div>
+                        </div>
 
-                    <div className="flex items-center justify-end gap-3 w-5/12 text-right">
-                      <span className="font-extrabold text-sm text-white truncate">{match.awayTeam.name}</span>
-                      <img
-                        src={match.awayTeam.logoUrl}
-                        alt={match.awayTeam.name}
-                        className="w-10 h-10 rounded-full object-cover bg-black p-0.5 border border-slate-700"
-                        referrerPolicy="no-referrer"
-                      />
-                    </div>
-                  </div>
+                        <div className="bg-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-800 text-center">
+                          {isUpcoming ? (
+                            <div className="text-center">
+                              <span className="text-sm font-black font-serif text-amber-400">VS</span>
+                              <span className="block text-[10px] text-slate-400 font-bold">{match.time || '15:00'}</span>
+                            </div>
+                          ) : (
+                            <span className="text-lg font-black font-serif text-amber-400">
+                              {match.homeTeam.score ?? 0} - {match.awayTeam.score ?? 0}
+                            </span>
+                          )}
+                        </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-800/80">
-                    <span className="text-xs text-slate-400">{match.venue}</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => openEditMatch(match)}
-                        className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                        <span>Editar</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Remover resultado do jogo ${match.homeTeam.name} vs ${match.awayTeam.name}?`)) {
-                            deleteMatch(match.id);
-                            showStatus('Jogo removido!');
-                          }
-                        }}
-                        className="bg-red-500/15 hover:bg-red-500/30 text-red-400 border border-red-500/30 px-2.5 py-1.5 rounded-lg text-xs font-bold"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        <div className="flex items-center justify-end gap-3 w-5/12 text-right">
+                          <div className="truncate text-right">
+                            <span className="font-extrabold text-sm text-white block truncate">{match.awayTeam.name}</span>
+                            <span className="text-[10px] text-slate-400 font-semibold">Visitante</span>
+                          </div>
+                          <img
+                            src={match.awayTeam.logoUrl}
+                            alt={match.awayTeam.name}
+                            className="w-10 h-10 rounded-full object-cover bg-black p-0.5 border border-slate-700"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                      </div>
+
+                      {match.summary && (
+                        <p className="text-xs text-slate-300 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80">
+                          {match.summary}
+                        </p>
+                      )}
+
+                      {match.scorers && match.scorers.length > 0 && (
+                        <p className="text-xs text-amber-300/90 font-medium">
+                          ⚽ Gols: {match.scorers.join(', ')}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between pt-3 border-t border-slate-800/80">
+                        <span className="text-xs text-slate-400 truncate max-w-[200px]">{match.venue}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => openEditMatch(match)}
+                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm(`Remover o compromisso/jogo ${match.homeTeam.name} vs ${match.awayTeam.name}?`)) {
+                                deleteMatch(match.id);
+                                showStatus('Jogo removido com sucesso!');
+                              }
+                            }}
+                            className="bg-red-500/15 hover:bg-red-500/30 text-red-400 border border-red-500/30 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
             </div>
           </div>
         )}
@@ -1280,7 +1505,138 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         )}
 
         {/* ==========================================================
-            TAB 5: CONFIGURAÇÕES & BACKUP
+            TAB 5: MURAL DE MEMÓRIAS & GALERIA DE FOTOS
+           ========================================================== */}
+        {activeTab === 'gallery' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 rounded-3xl">
+              <div>
+                <h2 className="text-xl font-black text-white font-serif flex items-center gap-2">
+                  <ImageIcon className="w-5 h-5 text-amber-400" />
+                  <span>Gerenciar Mural de Memórias & Galeria de Fotos</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  Adicione fotos de jogos, festas, títulos e resenhas. Todas as fotos ficam sincronizadas com o banco Firebase.
+                </p>
+              </div>
+              <button
+                onClick={openCreateGalleryItem}
+                className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Nova Foto no Mural</span>
+              </button>
+            </div>
+
+            {/* Category Filter */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+              <Filter className="w-4 h-4 text-slate-500 shrink-0" />
+              {[
+                { id: 'all', label: 'Todas as Fotos' },
+                { id: 'Jogos', label: '⚽ Jogos' },
+                { id: 'Conquistas', label: '🏆 Conquistas' },
+                { id: 'Resenha', label: '🍻 Resenha' },
+                { id: 'Histórico', label: '📜 Histórico' },
+                { id: 'Torcida', label: '📣 Torcida' },
+                { id: 'Bastidores', label: '👟 Bastidores' },
+              ].map((cat) => {
+                const count =
+                  cat.id === 'all'
+                    ? galleryItems.length
+                    : galleryItems.filter((i) => i.category === cat.id).length;
+
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setGalleryCategoryFilter(cat.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                      galleryCategoryFilter === cat.id
+                        ? 'bg-amber-500 text-slate-950 font-black shadow-md'
+                        : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                    }`}
+                  >
+                    <span>{cat.label}</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-800/80 text-slate-300">
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Photos Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {galleryItems
+                .filter((item) => {
+                  if (galleryCategoryFilter === 'all') return true;
+                  return item.category === galleryCategoryFilter;
+                })
+                .map((item) => (
+                  <div
+                    key={item.id}
+                    className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg hover:border-slate-700 transition-colors"
+                  >
+                    <div>
+                      <div className="relative aspect-[4/3] w-full bg-slate-950 overflow-hidden">
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-md text-amber-400 border border-slate-700/80 text-[10px] font-extrabold uppercase">
+                          {item.category}
+                        </span>
+
+                        {item.featured && (
+                          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-black uppercase flex items-center gap-1 shadow-md">
+                            <Sparkles className="w-3 h-3" />
+                            Destaque
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="font-bold text-white text-sm line-clamp-2">{item.title}</h3>
+                        {item.description && (
+                          <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
+                        )}
+                        {item.date && (
+                          <p className="text-[11px] text-amber-400 font-semibold pt-1">
+                            📅 {item.date}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-slate-950/60 border-t border-slate-800 flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => openEditGalleryItem(item)}
+                        className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (confirm(`Excluir a foto "${item.title}" do mural?`)) {
+                            deleteGalleryItem(item.id);
+                            showStatus('Foto removida do mural!');
+                          }
+                        }}
+                        className="bg-red-500/15 hover:bg-red-500/30 text-red-400 border border-red-500/30 px-2.5 py-1.5 rounded-lg text-xs font-bold"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==========================================================
+            TAB 6: CONFIGURAÇÕES & BACKUP
            ========================================================== */}
         {activeTab === 'config' && (
           <div className="space-y-8 max-w-4xl">
@@ -1690,81 +2046,169 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       {/* 3. MATCH MODAL */}
       {(isCreatingMatch || editingMatch) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
+          <div className="relative w-full max-w-xl bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100 max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-lg font-black text-white font-serif">
-                {isCreatingMatch ? 'Registrar Novo Jogo' : 'Editar Jogo / Resultado'}
-              </h3>
+              <div>
+                <h3 className="text-lg font-black text-white font-serif">
+                  {editingMatch
+                    ? 'Editar Jogo / Compromisso Oficial'
+                    : matchForm.status === 'UPCOMING'
+                    ? 'Agendar Próximo Confronto Oficial'
+                    : 'Registrar Resultado de Jogo'}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Preencha os detalhes da partida, adversário, data, local e placar.
+                </p>
+              </div>
               <button
                 onClick={() => {
                   setIsCreatingMatch(false);
                   setEditingMatch(null);
                 }}
-                className="text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-colors"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveMatch} className="space-y-4 text-left">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Competição / Torneio *</label>
-                  <input
-                    required
-                    type="text"
-                    value={matchForm.competition}
-                    onChange={(e) => setMatchForm({ ...matchForm, competition: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
-                  />
+            <form onSubmit={handleSaveMatch} className="space-y-5 text-left">
+              {/* Tipo de Compromisso / Status Selector */}
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-2 uppercase tracking-wider">
+                  Tipo / Status do Compromisso *
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMatchForm({ ...matchForm, status: 'UPCOMING' })}
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 ${
+                      matchForm.status === 'UPCOMING'
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-300 font-bold ring-1 ring-amber-400'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4 text-amber-400" />
+                    <span className="text-xs font-bold leading-tight">Próximo Jogo (Agendado)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMatchForm({ ...matchForm, status: 'FINISHED' })}
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 ${
+                      matchForm.status === 'FINISHED'
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 font-bold ring-1 ring-emerald-400'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Trophy className="w-4 h-4 text-emerald-400" />
+                    <span className="text-xs font-bold leading-tight">Jogo Finalizado (Placar)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMatchForm({ ...matchForm, status: 'LIVE' })}
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 ${
+                      matchForm.status === 'LIVE'
+                        ? 'bg-rose-500/20 border-rose-400 text-rose-300 font-bold ring-1 ring-rose-400'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Sparkles className="w-4 h-4 text-rose-400 animate-pulse" />
+                    <span className="text-xs font-bold leading-tight">Ao Vivo (Em Andamento)</span>
+                  </button>
                 </div>
+              </div>
+
+              {/* Competição */}
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  Competição / Torneio / Amistoso *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={matchForm.competition}
+                  onChange={(e) => setMatchForm({ ...matchForm, competition: e.target.value })}
+                  placeholder="Ex: Copa dos Campeões Veteranos - Rodada 8"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                />
+              </div>
+
+              {/* Data, Horário e Local */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Data *</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Data da Partida *</label>
                   <input
                     required
                     type="text"
                     value={matchForm.date}
                     onChange={(e) => setMatchForm({ ...matchForm, date: e.target.value })}
-                    placeholder="Ex: 30/07/2026"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
+                    placeholder="Ex: 15/08/2026 ou Sábado, 15 de Agosto"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Horário do Jogo</label>
+                  <input
+                    type="text"
+                    value={matchForm.time}
+                    onChange={(e) => setMatchForm({ ...matchForm, time: e.target.value })}
+                    placeholder="Ex: 15:00 ou 15:00h"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Estádio / Local</label>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Estádio / Campo / Local *</label>
                 <input
+                  required
                   type="text"
                   value={matchForm.venue}
                   onChange={(e) => setMatchForm({ ...matchForm, venue: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
+                  placeholder="Ex: Estádio Municipal das Lendas (Campo Principal)"
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
                 />
               </div>
 
-              {/* Home Team */}
-              <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-xs font-bold text-amber-400 uppercase">Time Mandante (Casa)</span>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="col-span-2">
+              {/* Home Team (Mandante) */}
+              <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
+                    Time Mandante (Casa)
+                  </span>
+                  {matchForm.status === 'UPCOMING' && (
+                    <span className="text-[10px] text-slate-400 font-semibold">Placar oculto para jogos futuros</span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className={matchForm.status === 'UPCOMING' ? 'sm:col-span-3' : 'sm:col-span-2'}>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">Nome do Time Mandante</label>
                     <input
                       type="text"
                       value={matchForm.homeName}
                       onChange={(e) => setMatchForm({ ...matchForm, homeName: e.target.value })}
-                      placeholder="Nome do Mandante"
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                      placeholder="Nome do Mandante (Ex: Oldboys FC)"
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white font-bold"
                     />
                   </div>
-                  <div>
-                    <input
-                      type="number"
-                      value={matchForm.homeScore}
-                      onChange={(e) => setMatchForm({ ...matchForm, homeScore: Number(e.target.value) })}
-                      placeholder="Gols"
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-center font-black text-amber-400"
-                    />
-                  </div>
+
+                  {matchForm.status !== 'UPCOMING' && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-400 mb-1">Gols Mandante</label>
+                      <input
+                        type="number"
+                        value={matchForm.homeScore}
+                        onChange={(e) => setMatchForm({ ...matchForm, homeScore: Number(e.target.value) })}
+                        placeholder="Gols"
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-center font-black text-amber-400"
+                      />
+                    </div>
+                  )}
                 </div>
-                <div className="pt-2">
+
+                <div className="pt-1">
                   <ImageUploadField
                     label="Escudo / Logo do Mandante"
                     value={matchForm.homeLogo}
@@ -1774,32 +2218,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 </div>
               </div>
 
-              {/* Away Team */}
-              <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 space-y-2">
-                <span className="text-xs font-bold text-amber-400 uppercase">Time Visitante (Fora)</span>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="col-span-2">
+              {/* Away Team (Visitante) */}
+              <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
+                    Time Visitante (Fora)
+                  </span>
+                  {matchForm.status === 'UPCOMING' && (
+                    <span className="text-[10px] text-slate-400 font-semibold">Placar oculto para jogos futuros</span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className={matchForm.status === 'UPCOMING' ? 'sm:col-span-3' : 'sm:col-span-2'}>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">Nome do Time Adversário</label>
                     <input
                       type="text"
                       value={matchForm.awayName}
                       onChange={(e) => setMatchForm({ ...matchForm, awayName: e.target.value })}
-                      placeholder="Nome do Visitante"
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                      placeholder="Nome do Visitante (Ex: Real Master FC)"
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white font-bold"
                     />
                   </div>
-                  <div>
-                    <input
-                      type="number"
-                      value={matchForm.awayScore}
-                      onChange={(e) => setMatchForm({ ...matchForm, awayScore: Number(e.target.value) })}
-                      placeholder="Gols"
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-center font-black text-white"
-                    />
-                  </div>
+
+                  {matchForm.status !== 'UPCOMING' && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-400 mb-1">Gols Visitante</label>
+                      <input
+                        type="number"
+                        value={matchForm.awayScore}
+                        onChange={(e) => setMatchForm({ ...matchForm, awayScore: Number(e.target.value) })}
+                        placeholder="Gols"
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-center font-black text-white"
+                      />
+                    </div>
+                  )}
                 </div>
-                <div className="pt-2">
+
+                <div className="pt-1">
                   <ImageUploadField
-                    label="Escudo / Logo do Visitante"
+                    label="Escudo / Logo do Adversário"
                     value={matchForm.awayLogo}
                     onChange={(url) => setMatchForm({ ...matchForm, awayLogo: url })}
                     aspectRatio="square"
@@ -1807,19 +2265,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 </div>
               </div>
 
+              {/* Súmula e Gols (se finalizado/ao vivo) */}
+              {matchForm.status !== 'UPCOMING' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                    Gols & Marcadores (Súmula)
+                  </label>
+                  <input
+                    type="text"
+                    value={matchForm.scorers}
+                    onChange={(e) => setMatchForm({ ...matchForm, scorers: e.target.value })}
+                    placeholder="Ex: Roberto 'Canhota' (14', 68'), Fernando 'Flecha' (82')"
+                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">Separe por vírgulas para múltiplos marcadores</span>
+                </div>
+              )}
+
+              {/* Resumo da partida */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Resumo da partida
+                  Resumo / Destaque da Partida
                 </label>
                 <input
                   type="text"
                   value={matchForm.summary}
                   onChange={(e) => setMatchForm({ ...matchForm, summary: e.target.value })}
-                  placeholder="Ex: Vitória emocionante na estreia"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
+                  placeholder="Ex: Grande duelo decisivo valendo liderança absoluta na Copa de Veteranos."
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
                 />
               </div>
 
+              {/* Action Buttons */}
               <div className="flex items-center gap-3 pt-4 border-t border-slate-800">
                 <button
                   type="button"
@@ -1827,15 +2304,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     setIsCreatingMatch(false);
                     setEditingMatch(null);
                   }}
-                  className="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs uppercase"
+                  className="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs uppercase transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="w-2/3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-lg"
+                  className="w-2/3 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs uppercase shadow-lg shadow-amber-500/20 transition-all"
                 >
-                  {isCreatingMatch ? 'Registrar Jogo' : 'Atualizar Jogo'}
+                  {editingMatch
+                    ? 'Atualizar Partida'
+                    : matchForm.status === 'UPCOMING'
+                    ? 'Salvar Próximo Compromisso'
+                    : 'Registrar Resultado do Jogo'}
                 </button>
               </div>
             </form>
@@ -1967,6 +2448,130 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   className="w-2/3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-lg"
                 >
                   {isCreatingProduct ? 'Adicionar Produto' : 'Salvar Alterações'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 5. GALLERY ITEM MODAL */}
+      {(isCreatingGalleryItem || editingGalleryItem) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <h3 className="text-lg font-black text-white font-serif flex items-center gap-2">
+                <ImageIcon className="w-5 h-5 text-amber-400" />
+                <span>
+                  {isCreatingGalleryItem ? 'Adicionar Foto ao Mural' : 'Editar Foto do Mural'}
+                </span>
+              </h3>
+              <button
+                onClick={() => {
+                  setIsCreatingGalleryItem(false);
+                  setEditingGalleryItem(null);
+                }}
+                className="text-slate-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveGalleryItem} className="space-y-4 text-left">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Título da Foto / Momento *</label>
+                <input
+                  required
+                  type="text"
+                  value={galleryForm.title}
+                  onChange={(e) => setGalleryForm({ ...galleryForm, title: e.target.value })}
+                  placeholder="Ex: Conquista do Título Master 2026"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Categoria *</label>
+                  <select
+                    value={galleryForm.category}
+                    onChange={(e) =>
+                      setGalleryForm({
+                        ...galleryForm,
+                        category: e.target.value as GalleryItem['category'],
+                      })
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                  >
+                    <option value="Jogos">⚽ Jogos</option>
+                    <option value="Conquistas">🏆 Conquistas</option>
+                    <option value="Resenha">🍻 Resenha</option>
+                    <option value="Histórico">📜 Histórico</option>
+                    <option value="Torcida">📣 Torcida</option>
+                    <option value="Bastidores">👟 Bastidores</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Data do Registro</label>
+                  <input
+                    type="text"
+                    value={galleryForm.date}
+                    onChange={(e) => setGalleryForm({ ...galleryForm, date: e.target.value })}
+                    placeholder="Ex: 15 de Agosto de 2026"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <ImageUploadField
+                  label="Foto em Alta Resolução (Salvo no Banco Firebase)"
+                  value={galleryForm.imageUrl}
+                  onChange={(url) => setGalleryForm({ ...galleryForm, imageUrl: url })}
+                  aspectRatio="landscape"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">História / Descrição do Momento</label>
+                <textarea
+                  rows={3}
+                  value={galleryForm.description}
+                  onChange={(e) => setGalleryForm({ ...galleryForm, description: e.target.value })}
+                  placeholder="Conte os detalhes deste momento inesquecível do Oldboys FC..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"
+                />
+              </div>
+
+              <div className="flex items-center gap-2.5 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                <input
+                  type="checkbox"
+                  id="featuredGalleryItem"
+                  checked={galleryForm.featured}
+                  onChange={(e) => setGalleryForm({ ...galleryForm, featured: e.target.checked })}
+                  className="w-4 h-4 rounded text-amber-500"
+                />
+                <label htmlFor="featuredGalleryItem" className="text-xs font-bold text-amber-300 cursor-pointer">
+                  Destacar no Mural da Página Principal ★
+                </label>
+              </div>
+
+              <div className="flex items-center gap-3 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCreatingGalleryItem(false);
+                    setEditingGalleryItem(null);
+                  }}
+                  className="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs uppercase"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="w-2/3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-lg"
+                >
+                  {isCreatingGalleryItem ? 'Adicionar Foto' : 'Salvar Alterações'}
                 </button>
               </div>
             </form>

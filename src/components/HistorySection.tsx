@@ -1,16 +1,23 @@
 import React, { useState } from 'react';
-import { Trophy, Award, Crown, Star, History, Image as ImageIcon, X } from 'lucide-react';
-import { TROPHIES, CLUB_TIMELINE, CLUB_IMAGES } from '../data/mockData';
+import { Trophy, Award, Crown, Star, History, Image as ImageIcon, ArrowRight, Sparkles } from 'lucide-react';
+import { TROPHIES, CLUB_TIMELINE } from '../data/mockData';
+import { useClubData } from '../context/ClubDataContext';
+import { GalleryModal } from './GalleryModal';
 
 export const HistorySection: React.FC = () => {
-  const [activePhoto, setActivePhoto] = useState<string | null>(null);
+  const { galleryItems } = useClubData();
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
 
-  const galleryImages = [
-    { url: CLUB_IMAGES.hero, title: 'Comemoração do Título de 2025' },
-    { url: 'https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=800&q=80', title: 'Equipe de 2010 reunida na Sede Social' },
-    { url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80', title: 'Entrada Triunfal no Estádio Municipal' },
-    { url: 'https://images.unsplash.com/photo-1511886929837-354d827aae26?auto=format&fit=crop&w=800&q=80', title: 'Churrasco dos Campeões e Resenha de Domingo' },
-  ];
+  const handleOpenPhoto = (id: string) => {
+    setSelectedPhotoId(id);
+    setIsGalleryOpen(true);
+  };
+
+  const handleOpenFullGallery = () => {
+    setSelectedPhotoId(null);
+    setIsGalleryOpen(true);
+  };
 
   return (
     <section id="historia" className="py-16 lg:py-24 bg-[#0B192C] text-slate-100 border-t border-slate-800">
@@ -101,58 +108,101 @@ export const HistorySection: React.FC = () => {
 
         </div>
 
-        {/* Historic Photo Gallery */}
-        <div className="space-y-6 pt-6 border-t border-slate-800">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-black text-white font-serif flex items-center gap-2">
-              <ImageIcon className="w-5 h-5 text-amber-400" />
-              Mural de Memórias
-            </h3>
-            <span className="text-xs text-slate-400 font-semibold">Clique na foto para ampliar</span>
+        {/* Historic Photo Gallery / Mural de Memórias */}
+        <div className="space-y-6 pt-8 border-t border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  <ImageIcon className="w-4 h-4" />
+                </span>
+                <h3 className="text-2xl font-black text-white font-serif tracking-tight">
+                  Mural de Memórias & Galeria de Fotos
+                </h3>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                Registros fotográficos de jogos, resenhas, conquistas e momentos históricos do clube
+              </p>
+            </div>
+
+            <button
+              onClick={handleOpenFullGallery}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition-all group shrink-0"
+            >
+              <span>Ver Galeria Completa ({galleryItems.length})</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            {galleryImages.map((img, i) => (
+            {galleryItems.slice(0, 8).map((item) => (
               <div
-                key={i}
-                onClick={() => setActivePhoto(img.url)}
-                className="group cursor-pointer relative h-48 rounded-2xl overflow-hidden border border-slate-800 hover:border-amber-500/50 shadow-md"
+                key={item.id}
+                onClick={() => handleOpenPhoto(item.id)}
+                className="group cursor-pointer relative h-56 rounded-2xl overflow-hidden border border-slate-800 hover:border-amber-500/60 shadow-lg transition-all duration-300 bg-slate-900 flex flex-col justify-end"
               >
                 <img
-                  src={img.url}
-                  alt={img.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  src={item.imageUrl}
+                  alt={item.title}
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                   referrerPolicy="no-referrer"
+                  loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
-                  <p className="text-xs font-bold text-white leading-tight">{img.title}</p>
+
+                {/* Top Category Badge */}
+                <div className="absolute top-3 left-3 z-10">
+                  <span className="px-2.5 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-md text-amber-400 border border-slate-700/80 text-[10px] font-extrabold uppercase tracking-wider">
+                    {item.category}
+                  </span>
+                </div>
+
+                {item.featured && (
+                  <div className="absolute top-3 right-3 z-10">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-black uppercase flex items-center gap-1 shadow-md">
+                      <Sparkles className="w-3 h-3" />
+                      Destaque
+                    </span>
+                  </div>
+                )}
+
+                {/* Gradient and Title info */}
+                <div className="relative z-10 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent p-4 pt-10 space-y-1 transform transition-transform">
+                  <p className="text-xs font-black text-white group-hover:text-amber-400 transition-colors line-clamp-2">
+                    {item.title}
+                  </p>
+                  {item.date && (
+                    <p className="text-[11px] text-slate-400 font-medium">
+                      {item.date}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
           </div>
+
+          {galleryItems.length > 8 && (
+            <div className="text-center pt-2">
+              <button
+                onClick={handleOpenFullGallery}
+                className="inline-flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors"
+              >
+                <span>+ Ver todas as {galleryItems.length} fotos na galeria completa</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
       </div>
 
-      {/* Lightbox Modal */}
-      {activePhoto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md animate-fadeIn">
-          <div className="relative max-w-4xl w-full max-h-[90vh] overflow-hidden rounded-2xl border border-slate-700">
-            <button
-              onClick={() => setActivePhoto(null)}
-              className="absolute top-4 right-4 bg-slate-950/80 text-white p-2.5 rounded-full z-10 border border-slate-700 hover:bg-slate-900"
-            >
-              <X className="w-6 h-6" />
-            </button>
-            <img
-              src={activePhoto}
-              alt="Ampliada"
-              className="w-full h-auto max-h-[85vh] object-contain mx-auto"
-              referrerPolicy="no-referrer"
-            />
-          </div>
-        </div>
-      )}
+      {/* Interactive Photo Gallery Modal */}
+      <GalleryModal
+        isOpen={isGalleryOpen}
+        onClose={() => setIsGalleryOpen(false)}
+        items={galleryItems}
+        initialItemId={selectedPhotoId}
+      />
     </section>
   );
 };
+

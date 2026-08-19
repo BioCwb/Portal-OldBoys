@@ -22,12 +22,14 @@ import {
   Match,
   Product,
   HeroConfig,
+  GalleryItem,
 } from '../types';
 import {
   NEWS_ARTICLES as DEFAULT_NEWS,
   SQUAD_PLAYERS as DEFAULT_PLAYERS,
   MATCH_HISTORY as DEFAULT_MATCHES,
   STORE_PRODUCTS as DEFAULT_PRODUCTS,
+  GALLERY_ITEMS as DEFAULT_GALLERY,
   CLUB_IMAGES,
 } from '../data/mockData';
 
@@ -47,6 +49,7 @@ interface ClubDataContextType {
   squadPlayers: Player[];
   matchHistory: Match[];
   storeProducts: Product[];
+  galleryItems: GalleryItem[];
   heroConfig: HeroConfig;
   updateHeroConfig: (updated: Partial<HeroConfig>) => void;
   // News Actions
@@ -65,6 +68,10 @@ interface ClubDataContextType {
   addProduct: (product: Omit<Product, 'id'>) => void;
   updateProduct: (id: string, updated: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
+  // Gallery Actions
+  addGalleryItem: (item: Omit<GalleryItem, 'id'>) => void;
+  updateGalleryItem: (id: string, updated: Partial<GalleryItem>) => void;
+  deleteGalleryItem: (id: string) => void;
   // Backup / Reset
   resetToDefaults: () => void;
   exportDataJSON: () => string;
@@ -90,6 +97,7 @@ interface StoredData {
   squadPlayers: Player[];
   matchHistory: Match[];
   storeProducts: Product[];
+  galleryItems?: GalleryItem[];
   heroConfig?: HeroConfig;
 }
 
@@ -238,6 +246,19 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return DEFAULT_PRODUCTS;
   });
 
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed: StoredData = JSON.parse(saved);
+        if (parsed.galleryItems && Array.isArray(parsed.galleryItems)) {
+          return parsed.galleryItems;
+        }
+      }
+    } catch (e) {}
+    return DEFAULT_GALLERY;
+  });
+
   const [heroConfig, setHeroConfig] = useState<HeroConfig>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -374,6 +395,30 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => unsub();
   }, []);
 
+  // Listen to Firestore Gallery (Mural de Memórias)
+  useEffect(() => {
+    const unsub = onSnapshot(
+      collection(db, 'gallery'),
+      async (snapshot) => {
+        if (snapshot.empty) {
+          DEFAULT_GALLERY.forEach(async (item) => {
+            try {
+              await setDoc(doc(db, 'gallery', item.id), item);
+            } catch (err) {}
+          });
+        } else {
+          const items: GalleryItem[] = [];
+          snapshot.forEach((docSnap) => items.push(docSnap.data() as GalleryItem));
+          setGalleryItems(items);
+        }
+      },
+      (error) => {
+        console.error('Firestore gallery snapshot error:', error);
+      }
+    );
+    return () => unsub();
+  }, []);
+
   // Automatically save to localStorage whenever any state changes
   useEffect(() => {
     try {
@@ -382,11 +427,12 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         squadPlayers,
         matchHistory,
         storeProducts,
+        galleryItems,
         heroConfig,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {}
-  }, [newsArticles, squadPlayers, matchHistory, storeProducts, heroConfig]);
+  }, [newsArticles, squadPlayers, matchHistory, storeProducts, galleryItems, heroConfig]);
 
   // News Handlers
   const addNews = (article: Omit<NewsArticle, 'id'>) => {
@@ -468,17 +514,39 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     deleteDoc(doc(db, 'products', id)).catch((e) => console.error(e));
   };
 
+  // Gallery Handlers (Mural de Memórias & Fotos)
+  const addGalleryItem = (item: Omit<GalleryItem, 'id'>) => {
+    const newId = `gal-${Date.now()}`;
+    const newItem = { ...item, id: newId };
+    setGalleryItems((prev) => [newItem, ...prev]);
+    setDoc(doc(db, 'gallery', newId), newItem).catch((e) => console.error(e));
+  };
+
+  const updateGalleryItem = (id: string, updated: Partial<GalleryItem>) => {
+    setGalleryItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...updated } : item))
+    );
+    updateDoc(doc(db, 'gallery', id), updated).catch((e) => console.error(e));
+  };
+
+  const deleteGalleryItem = (id: string) => {
+    setGalleryItems((prev) => prev.filter((item) => item.id !== id));
+    deleteDoc(doc(db, 'gallery', id)).catch((e) => console.error(e));
+  };
+
   // Reset to original data
   const resetToDefaults = () => {
     setNewsArticles(DEFAULT_NEWS);
     setSquadPlayers(DEFAULT_PLAYERS);
     setMatchHistory(DEFAULT_MATCHES);
     setStoreProducts(DEFAULT_PRODUCTS);
+    setGalleryItems(DEFAULT_GALLERY);
     setHeroConfig(DEFAULT_HERO_CONFIG);
     DEFAULT_NEWS.forEach((item) => setDoc(doc(db, 'news', item.id), item).catch(() => {}));
     DEFAULT_PLAYERS.forEach((item) => setDoc(doc(db, 'players', item.id), item).catch(() => {}));
     DEFAULT_MATCHES.forEach((item) => setDoc(doc(db, 'matches', item.id), item).catch(() => {}));
     DEFAULT_PRODUCTS.forEach((item) => setDoc(doc(db, 'products', item.id), item).catch(() => {}));
+    DEFAULT_GALLERY.forEach((item) => setDoc(doc(db, 'gallery', item.id), item).catch(() => {}));
     setDoc(doc(db, 'settings', 'hero'), DEFAULT_HERO_CONFIG).catch(() => {});
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -491,6 +559,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       squadPlayers,
       matchHistory,
       storeProducts,
+      galleryItems,
       heroConfig,
     };
     return JSON.stringify(data, null, 2);
@@ -509,6 +578,10 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSquadPlayers(parsed.squadPlayers);
         setMatchHistory(parsed.matchHistory);
         setStoreProducts(parsed.storeProducts);
+        if (Array.isArray(parsed.galleryItems)) {
+          setGalleryItems(parsed.galleryItems);
+          parsed.galleryItems.forEach((item) => setDoc(doc(db, 'gallery', item.id), item).catch(() => {}));
+        }
         if (parsed.heroConfig) {
           setHeroConfig(parsed.heroConfig);
           setDoc(doc(db, 'settings', 'hero'), parsed.heroConfig).catch(() => {});
@@ -533,6 +606,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         squadPlayers,
         matchHistory,
         storeProducts,
+        galleryItems,
         heroConfig,
         updateHeroConfig,
         addNews,
@@ -547,6 +621,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         addProduct,
         updateProduct,
         deleteProduct,
+        addGalleryItem,
+        updateGalleryItem,
+        deleteGalleryItem,
         resetToDefaults,
         exportDataJSON,
         importDataJSON,

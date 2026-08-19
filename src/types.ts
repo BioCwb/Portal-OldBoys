@@ -100,6 +100,16 @@ export interface Trophy {
   iconName: string;
 }
 
+export interface GalleryItem {
+  id: string;
+  title: string;
+  category: 'Jogos' | 'Conquistas' | 'Resenha' | 'Histórico' | 'Torcida' | 'Bastidores';
+  date?: string;
+  imageUrl: string;
+  description?: string;
+  featured?: boolean;
+}
+
 export interface TimelineEvent {
   year: string;
   title: string;

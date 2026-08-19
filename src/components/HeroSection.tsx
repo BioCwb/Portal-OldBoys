@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Shield, Trophy, Users, Calendar, ArrowRight, Play, Star, MapPin } from 'lucide-react';
 import { CLUB_IMAGES, NEXT_MATCH } from '../data/mockData';
 import { useClubData } from '../context/ClubDataContext';
+import { parseMatchDateTime, calculateTimeRemaining } from '../utils/dateUtils';
 
 interface HeroSectionProps {
   onNavigate: (sectionId: string) => void;
@@ -15,21 +16,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, onOpenMatc
   const lastFinishedMatch = matchHistory.find((m) => m.status === 'FINISHED') || matchHistory[0];
   const upcomingMatch = matchHistory.find((m) => m.status === 'UPCOMING') || NEXT_MATCH;
 
-  // Countdown Timer calculation
-  const [timeLeft, setTimeLeft] = useState({ days: 12, hours: 8, minutes: 42, seconds: 15 });
+  // Dynamically calculate countdown based on upcoming match registered date & time
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const target = parseMatchDateTime(upcomingMatch.date, upcomingMatch.time);
+    return calculateTimeRemaining(target);
+  });
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
-        if (prev.minutes > 0) return { ...prev, minutes: 59, seconds: 59 };
-        if (prev.hours > 0) return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        if (prev.days > 0) return { ...prev, days: prev.days - 1, hours: 23, minutes: 59, seconds: 59 };
-        return prev;
-      });
-    }, 1000);
+    const updateCountdown = () => {
+      const target = parseMatchDateTime(upcomingMatch.date, upcomingMatch.time);
+      setTimeLeft(calculateTimeRemaining(target));
+    };
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [upcomingMatch.date, upcomingMatch.time]);
 
   return (
     <section id="inicio" className="relative bg-[#0B192C] text-white overflow-hidden pt-6 pb-16 lg:pb-24">

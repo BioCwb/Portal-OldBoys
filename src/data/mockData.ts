@@ -5,6 +5,7 @@ import {
   StandingEntry,
   Product,
   Trophy,
+  GalleryItem,
   TimelineEvent,
   MembershipPlan,
 } from '../types';
@@ -257,17 +258,18 @@ export const NEXT_MATCH: Match = {
     logoUrl: crestImg,
   },
   awayTeam: {
-    name: 'Real Master FC',
+    name: 'Osternack FC',
     logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=RealMaster',
   },
   date: '2026-08-15',
   time: '15:00',
   venue: 'Estádio Municipal das Lendas (Campo Principal)',
-  competition: 'Copa dos Campeões Veteranos - Rodada 8',
+  competition: 'Copa Barro Preto - Final',
   status: 'UPCOMING',
 };
 
 export const MATCH_HISTORY: Match[] = [
+  NEXT_MATCH,
   {
     id: 'match-1',
     homeTeam: { name: 'Oldboys FC', logoUrl: crestImg, score: 3 },
@@ -509,3 +511,79 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     ],
   },
 ];
+
+export const GALLERY_ITEMS: GalleryItem[] = [
+  {
+    id: 'gal-1',
+    title: 'Comemoração do Título Sul-Americano de 2025',
+    category: 'Conquistas',
+    date: '12 de Dezembro de 2025',
+    imageUrl: heroImg,
+    description: 'Levantamento da taça e festa da delegação no gramado após a grande vitória na final em Montevidéu.',
+    featured: true,
+  },
+  {
+    id: 'gal-2',
+    title: 'Equipe de 2017 reunida na Sede Social',
+    category: 'Histórico',
+    date: '17 de Dezembro de 2017',
+    imageUrl: 'https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=1200&q=80',
+    description: 'Registro histórico do primeiro encontro oficial de fundação e assinatura da ata do Old Boys FC.',
+    featured: true,
+  },
+  {
+    id: 'gal-3',
+    title: 'Entrada Triunfal no Estádio Municipal',
+    category: 'Jogos',
+    date: '28 de Julho de 2026',
+    imageUrl: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
+    description: 'Momento da entrada em campo para a decisão do clássico master sob aplausos da torcida.',
+    featured: true,
+  },
+  {
+    id: 'gal-4',
+    title: 'Churrasco dos Campeões & Resenha de Domingo',
+    category: 'Resenha',
+    date: '02 de Agosto de 2026',
+    imageUrl: 'https://images.unsplash.com/photo-1511886929837-354d827aae26?auto=format&fit=crop&w=1200&q=80',
+    description: 'A tradicional confraternização de domingo com costela fogo de chão, chopp artesanal e boas histórias.',
+    featured: true,
+  },
+  {
+    id: 'gal-5',
+    title: 'Decisão da Copa Barro Preto Veteranos',
+    category: 'Jogos',
+    date: '15 de Agosto de 2026',
+    imageUrl: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
+    description: 'Disputa acirrada no meio de campo pela taça da Copa Barro Preto Veteranos.',
+    featured: false,
+  },
+  {
+    id: 'gal-6',
+    title: 'Torcida Apaixonada na Arquibancada',
+    category: 'Torcida',
+    date: '20 de Julho de 2026',
+    imageUrl: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1200&q=80',
+    description: 'Famílias, filhos e amigos cantando e apoiando os veteranos do Oldboys do primeiro ao último minuto.',
+    featured: false,
+  },
+  {
+    id: 'gal-7',
+    title: 'Homenagem aos Fundadores e Eternos Capitães',
+    category: 'Histórico',
+    date: '17 de Dezembro de 2024',
+    imageUrl: 'https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&w=1200&q=80',
+    description: 'Noite de gala e entrega de placas comemorativas aos atletas com mais de 100 partidas pelo clube.',
+    featured: false,
+  },
+  {
+    id: 'gal-8',
+    title: 'Bastidores & Aquecimento no Vestiário Principal',
+    category: 'Bastidores',
+    date: '10 de Julho de 2026',
+    imageUrl: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1200&q=80',
+    description: 'Concentração total e preleção emocionante do técnico Roberto antes de entrar em campo.',
+    featured: false,
+  },
+];
+
