@@ -1,21 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Calendar, Trophy, MapPin, CheckCircle, Clock, ChevronRight, Award, Shield } from 'lucide-react';
-import { NEXT_MATCH, STANDINGS } from '../data/mockData';
 import { useClubData } from '../context/ClubDataContext';
-import { Match } from '../types';
+import { Match, Championship } from '../types';
 import { MatchDetailModal } from './MatchDetailModal';
+import { calculateStandings } from '../utils/standingsUtils';
 
 interface MatchesSectionProps {
   onOpenBookMatch: () => void;
 }
 
 export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch }) => {
-  const { matchHistory } = useClubData();
+  const { matchHistory, championships } = useClubData();
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [activeTab, setActiveTab] = useState<'historico' | 'tabela'>('historico');
+  const [selectedChampId, setSelectedChampId] = useState<string>(championships.find(c => c.isActive)?.id || championships[0]?.id || '');
 
   // Dynamically find upcoming match from club data (or fallback)
-  const upcomingMatch = matchHistory.find((m) => m.status === 'UPCOMING') || matchHistory[0] || NEXT_MATCH;
+  const upcomingMatch = matchHistory.find((m) => m.status === 'UPCOMING') || matchHistory[0];
+
+  const activeChamp = useMemo(() => championships.find(c => c.id === selectedChampId), [championships, selectedChampId]);
+  const calculatedStandings = useMemo(() => activeChamp ? calculateStandings(activeChamp) : [], [activeChamp]);
 
   return (
     <section id="jogos" className="py-16 lg:py-24 bg-[#0B192C] text-slate-100 border-t border-slate-800">
@@ -36,6 +40,7 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
         </div>
 
         {/* Big Next Match Card */}
+        {upcomingMatch ? (
         <div className="bg-gradient-to-br from-slate-900 via-[#0D1E36] to-slate-900 border-2 border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl mb-12 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -47,19 +52,19 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
                 Próximo Confronto Oficial
               </span>
               <h3 className="text-2xl sm:text-3xl font-black text-white font-serif">
-                {upcomingMatch.competition}
+                {upcomingMatch?.competition || 'A definir'}
               </h3>
               <div className="space-y-2 text-xs sm:text-sm text-slate-300">
                 <p className="flex items-center justify-center lg:justify-start gap-2 text-amber-400 font-semibold">
                   <Calendar className="w-4 h-4" />
                   <span>
-                    {upcomingMatch.date}
-                    {upcomingMatch.time ? ` às ${upcomingMatch.time}${upcomingMatch.time.includes('h') ? '' : 'h'}` : ''}
+                    {upcomingMatch?.date || '--/--/----'}
+                    {upcomingMatch?.time ? ` às ${upcomingMatch.time}${upcomingMatch.time.includes('h') ? '' : 'h'}` : ''}
                   </span>
                 </p>
                 <p className="flex items-center justify-center lg:justify-start gap-2">
                   <MapPin className="w-4 h-4 text-amber-400" />
-                  <span>{upcomingMatch.venue}</span>
+                  <span>{upcomingMatch?.venue || 'A definir'}</span>
                 </p>
               </div>
             </div>
@@ -69,7 +74,7 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
               {/* Home Team */}
               <div className="flex flex-col items-center gap-2 text-center min-w-[100px]">
                 <img
-                  src={upcomingMatch.homeTeam?.logoUrl || NEXT_MATCH.homeTeam.logoUrl}
+                  src={upcomingMatch?.homeTeam?.logoUrl}
                   alt={upcomingMatch.homeTeam?.name || 'Mandante'}
                   className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-amber-500/50 p-1 object-cover bg-slate-900 shadow-lg"
                   referrerPolicy="no-referrer"
@@ -81,13 +86,13 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
               {/* VS Divider */}
               <div className="flex flex-col items-center">
                 <span className="text-2xl sm:text-3xl font-black text-amber-400 font-serif">VS</span>
-                <span className="text-[10px] font-bold text-slate-400 mt-1 uppercase">{upcomingMatch.time || '15:00'}</span>
+                <span className="text-[10px] font-bold text-slate-400 mt-1 uppercase">{upcomingMatch?.time || '15:00'}</span>
               </div>
 
               {/* Away Team */}
               <div className="flex flex-col items-center gap-2 text-center min-w-[100px]">
                 <img
-                  src={upcomingMatch.awayTeam?.logoUrl || NEXT_MATCH.awayTeam.logoUrl}
+                  src={upcomingMatch?.awayTeam?.logoUrl}
                   alt={upcomingMatch.awayTeam?.name || 'Visitante'}
                   className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-slate-700 p-1 object-cover bg-slate-900 shadow-lg"
                   referrerPolicy="no-referrer"
@@ -115,6 +120,14 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
 
           </div>
         </div>
+
+                ) : (
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center shadow-xl mb-12">
+            <Trophy className="w-16 h-16 text-slate-700 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-white mb-2">Nenhum jogo oficial agendado</h3>
+            <p className="text-slate-400 max-w-md mx-auto">Acompanhe as nossas redes sociais ou fique atento ao site para novidades sobre as próximas partidas do Oldboys FC.</p>
+          </div>
+        )}
 
         {/* View Switcher Tabs (Histórico vs Tabela) */}
         <div className="flex justify-center mb-8">
@@ -221,103 +234,131 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ onOpenBookMatch 
         {/* Tab 2: League Standings Table */}
         {activeTab === 'tabela' && (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl animate-fadeIn">
-            <div className="p-4 sm:p-6 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-bold text-white">Classificação - Copa dos Campeões Veteranos</h3>
-                <p className="text-xs text-slate-400">Temporada 2026/27 • Grupo Único</p>
-              </div>
-              <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-bold">
-                1º Lugar: Oldboys FC
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-slate-950/80 text-slate-400 uppercase font-bold text-[11px] tracking-wider border-b border-slate-800">
-                  <tr>
-                    <th className="p-4 text-center">Pos</th>
-                    <th className="p-4">Clube</th>
-                    <th className="p-4 text-center">PTS</th>
-                    <th className="p-4 text-center">J</th>
-                    <th className="p-4 text-center">V</th>
-                    <th className="p-4 text-center">E</th>
-                    <th className="p-4 text-center">D</th>
-                    <th className="p-4 text-center hidden sm:table-cell">GP</th>
-                    <th className="p-4 text-center hidden sm:table-cell">GC</th>
-                    <th className="p-4 text-center">SG</th>
-                    <th className="p-4 text-center hidden md:table-cell">Forma</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60 font-medium">
-                  {STANDINGS.map((row) => {
-                    const isOldboys = row.teamName === 'Oldboys FC';
-                    return (
-                      <tr
-                        key={row.position}
-                        className={`transition-colors ${
-                          isOldboys ? 'bg-amber-500/10 hover:bg-amber-500/15 font-bold' : 'hover:bg-slate-800/40'
-                        }`}
+            {championships.length > 0 ? (
+              <>
+                <div className="p-4 sm:p-6 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    {championships.length > 1 ? (
+                      <select 
+                        value={selectedChampId} 
+                        onChange={(e) => setSelectedChampId(e.target.value)}
+                        className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold text-sm sm:text-base focus:ring-2 focus:ring-amber-500 outline-none"
                       >
-                        <td className="p-4 text-center">
-                          <span
-                            className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black ${
-                              row.position === 1
-                                ? 'bg-amber-500 text-slate-950'
-                                : row.position <= 3
-                                ? 'bg-slate-800 text-amber-400'
-                                : 'text-slate-400'
+                        {championships.map(c => <option key={c.id} value={c.id}>{c.name} {c.year}</option>)}
+                      </select>
+                    ) : (
+                      <>
+                        <h3 className="text-lg font-bold text-white">{activeChamp?.name}</h3>
+                        <p className="text-xs text-slate-400">Temporada {activeChamp?.year} • Tabela Oficial</p>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-bold flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5" /> 1º Lugar: {calculatedStandings[0]?.teamName || '-'}
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs sm:text-sm">
+                    <thead className="bg-slate-950/80 text-slate-400 uppercase font-bold text-[11px] tracking-wider border-b border-slate-800">
+                      <tr>
+                        <th className="p-4 text-center">Pos</th>
+                        <th className="p-4">Clube</th>
+                        <th className="p-4 text-center">PTS</th>
+                        <th className="p-4 text-center">J</th>
+                        <th className="p-4 text-center">V</th>
+                        <th className="p-4 text-center">E</th>
+                        <th className="p-4 text-center">D</th>
+                        <th className="p-4 text-center hidden sm:table-cell">GP</th>
+                        <th className="p-4 text-center hidden sm:table-cell">GC</th>
+                        <th className="p-4 text-center">SG</th>
+                        <th className="p-4 text-center hidden md:table-cell">Forma</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60 font-medium">
+                      {calculatedStandings.map((row) => {
+                        const isOldboys = row.teamName.toLowerCase().includes('oldboys');
+                        return (
+                          <tr
+                            key={row.teamId}
+                            className={`transition-colors ${
+                              isOldboys ? 'bg-amber-500/10 hover:bg-amber-500/15 font-bold' : 'hover:bg-slate-800/40'
                             }`}
                           >
-                            {row.position}
-                          </span>
-                        </td>
-                        <td className="p-4 flex items-center gap-3">
-                          <img
-                            src={row.logoUrl}
-                            alt={row.teamName}
-                            className="w-7 h-7 rounded-full object-cover border border-slate-700"
-                            referrerPolicy="no-referrer"
-                          />
-                          <span className={isOldboys ? 'text-amber-400 font-extrabold text-base' : 'text-white'}>
-                            {row.teamName}
-                          </span>
-                        </td>
-                        <td className="p-4 text-center font-black text-amber-400 text-base">{row.points}</td>
-                        <td className="p-4 text-center">{row.played}</td>
-                        <td className="p-4 text-center text-emerald-400">{row.wins}</td>
-                        <td className="p-4 text-center text-amber-300">{row.draws}</td>
-                        <td className="p-4 text-center text-rose-400">{row.losses}</td>
-                        <td className="p-4 text-center hidden sm:table-cell">{row.goalsFor}</td>
-                        <td className="p-4 text-center hidden sm:table-cell">{row.goalsAgainst}</td>
-                        <td className="p-4 text-center font-bold">
-                          {row.goalsFor - row.goalsAgainst > 0
-                            ? `+${row.goalsFor - row.goalsAgainst}`
-                            : row.goalsFor - row.goalsAgainst}
-                        </td>
-                        <td className="p-4 text-center hidden md:table-cell">
-                          <div className="flex items-center justify-center gap-1">
-                            {row.form.map((f, i) => (
+                            <td className="p-4 text-center">
                               <span
-                                key={i}
-                                className={`w-5 h-5 rounded text-[10px] font-black flex items-center justify-center ${
-                                  f === 'W'
-                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                                    : f === 'D'
-                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                                    : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                                className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black ${
+                                  row.position === 1
+                                    ? 'bg-amber-500 text-slate-950'
+                                    : row.position <= 3
+                                    ? 'bg-slate-800 text-amber-400'
+                                    : 'text-slate-400'
                                 }`}
                               >
-                                {f}
+                                {row.position}
                               </span>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            </td>
+                            <td className="p-4 flex items-center gap-3">
+                              {row.logoUrl && (
+                                <img
+                                  src={row.logoUrl}
+                                  alt={row.teamName}
+                                  className="w-7 h-7 rounded-full object-cover border border-slate-700 bg-slate-950 p-0.5"
+                                  referrerPolicy="no-referrer"
+                                />
+                              )}
+                              <span className={isOldboys ? 'text-amber-400 font-extrabold text-base' : 'text-white'}>
+                                {row.teamName}
+                              </span>
+                            </td>
+                            <td className="p-4 text-center font-black text-amber-400 text-base">{row.points}</td>
+                            <td className="p-4 text-center">{row.played}</td>
+                            <td className="p-4 text-center text-emerald-400">{row.wins}</td>
+                            <td className="p-4 text-center text-amber-300">{row.draws}</td>
+                            <td className="p-4 text-center text-rose-400">{row.losses}</td>
+                            <td className="p-4 text-center hidden sm:table-cell">{row.goalsFor}</td>
+                            <td className="p-4 text-center hidden sm:table-cell">{row.goalsAgainst}</td>
+                            <td className="p-4 text-center font-bold">
+                              {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
+                            </td>
+                            <td className="p-4 text-center hidden md:table-cell">
+                              <div className="flex items-center justify-center gap-1">
+                                {row.form.length > 0 ? row.form.map((f, i) => (
+                                  <span
+                                    key={i}
+                                    className={`w-5 h-5 rounded text-[10px] font-black flex items-center justify-center ${
+                                      f === 'W'
+                                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                                        : f === 'D'
+                                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                                        : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                                    }`}
+                                  >
+                                    {f}
+                                  </span>
+                                )) : <span className="text-slate-500">-</span>}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {calculatedStandings.length === 0 && (
+                        <tr>
+                          <td colSpan={11} className="p-8 text-center text-slate-400 border-t border-slate-800">
+                            Nenhuma partida registrada neste campeonato ainda.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <div className="p-12 text-center text-slate-400 bg-slate-900 border border-dashed border-slate-800 m-6 rounded-2xl">
+                <Trophy className="w-12 h-12 mx-auto mb-3 opacity-50 text-slate-500" />
+                <p>Nenhum campeonato ativo no momento.</p>
+              </div>
+            )}
           </div>
         )}
 

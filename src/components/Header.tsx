@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Menu, X, Calendar, Phone, Award, Shield, Settings } from 'lucide-react';
+import { ShoppingBag, Menu, X, Calendar, Phone, Award, Shield, Settings, UserPlus } from 'lucide-react';
 import { CLUB_IMAGES } from '../data/mockData';
 
 interface HeaderProps {
@@ -8,6 +8,7 @@ interface HeaderProps {
   cartCount: number;
   onOpenCart: () => void;
   onOpenBookMatch: () => void;
+  onOpenAthleteRegistration?: () => void;
   onOpenAdmin?: () => void;
 }
 
@@ -17,6 +18,7 @@ export const Header: React.FC<HeaderProps> = ({
   cartCount,
   onOpenCart,
   onOpenBookMatch,
+  onOpenAthleteRegistration,
   onOpenAdmin,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -124,13 +126,27 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Header Action Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Athlete Registration Button */}
+            {onOpenAthleteRegistration && (
+              <button
+                onClick={onOpenAthleteRegistration}
+                id="btn-cadastro-atleta-header"
+                title="Cadastre-se para jogar no Old Boys FC"
+                className="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-black px-3 sm:px-3.5 py-2 rounded-lg shadow-md shadow-amber-500/20 transition-all hover:scale-105"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span className="hidden sm:inline">Quero Jogar</span>
+                <span className="sm:hidden">Jogar</span>
+              </button>
+            )}
+
             {/* Admin Panel Button */}
             {onOpenAdmin && (
               <button
                 onClick={onOpenAdmin}
                 title="Acessar painel de administração"
-                className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600/30 to-amber-500/20 hover:from-blue-600/50 hover:to-amber-500/30 text-amber-300 hover:text-white text-xs font-bold px-3 py-2 rounded-lg border border-blue-500/40 hover:border-amber-400/60 transition-all shadow-sm"
+                className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600/30 to-amber-500/20 hover:from-blue-600/50 hover:to-amber-500/30 text-amber-300 hover:text-white text-xs font-bold px-2.5 sm:px-3 py-2 rounded-lg border border-blue-500/40 hover:border-amber-400/60 transition-all shadow-sm"
               >
                 <Shield className="w-4 h-4 text-amber-400" />
                 <span className="hidden md:inline">Admin</span>
@@ -141,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onOpenBookMatch}
               id="btn-agendar-amistoso-header"
-              className="hidden sm:flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold px-3.5 py-2 rounded-lg border border-amber-500/30 transition-all hover:border-amber-400 shadow-sm hover:scale-[1.02]"
+              className="hidden xl:flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold px-3.5 py-2 rounded-lg border border-amber-500/30 transition-all hover:border-amber-400 shadow-sm hover:scale-[1.02]"
             >
               <Calendar className="w-4 h-4 text-amber-400" />
               <span>Agendar Amistoso</span>
@@ -193,6 +209,18 @@ export const Header: React.FC<HeaderProps> = ({
             ))}
 
             <div className="pt-3 border-t border-slate-800 flex flex-col gap-2">
+              {onOpenAthleteRegistration && (
+                <button
+                  onClick={() => {
+                    onOpenAthleteRegistration();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black py-3 rounded-lg flex items-center justify-center gap-2 shadow-md"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>Cadastre-se como Atleta (Quero Jogar)</span>
+                </button>
+              )}
               {onOpenAdmin && (
                 <button
                   onClick={() => {
@@ -210,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onOpenBookMatch();
                   setMobileMenuOpen(false);
                 }}
-                className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-lg flex items-center justify-center gap-2 shadow-md"
+                className="w-full bg-slate-900 border border-amber-500/30 hover:bg-slate-800 text-amber-300 font-bold py-2.5 rounded-lg flex items-center justify-center gap-2 shadow-md"
               >
                 <Calendar className="w-4 h-4" />
                 <span>Agendar Amistoso com Oldboys FC</span>

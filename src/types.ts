@@ -57,16 +57,44 @@ export interface Match {
   highlightsUrl?: string;
 }
 
+export interface ChampionshipTeam {
+  id: string;
+  name: string;
+  logoUrl?: string;
+}
+
+export interface ChampionshipMatch {
+  id: string;
+  homeTeamId: string;
+  awayTeamId: string;
+  homeScore?: number;
+  awayScore?: number;
+  status: 'SCHEDULED' | 'FINISHED';
+  date: string;
+  round?: number;
+}
+
+export interface Championship {
+  id: string;
+  name: string;
+  year: string;
+  teams: ChampionshipTeam[];
+  matches: ChampionshipMatch[];
+  isActive: boolean;
+}
+
 export interface StandingEntry {
   position: number;
+  teamId: string;
   teamName: string;
-  logoUrl: string;
+  logoUrl?: string;
   played: number;
   wins: number;
   draws: number;
   losses: number;
   goalsFor: number;
   goalsAgainst: number;
+  goalDifference: number;
   points: number;
   form: ('W' | 'D' | 'L')[];
 }
@@ -111,6 +139,7 @@ export interface GalleryItem {
 }
 
 export interface TimelineEvent {
+  id: string;
   year: string;
   title: string;
   description: string;
@@ -135,5 +164,27 @@ export interface HeroConfig {
   heroImageUrl: string;
   crestUrl: string;
   foundedText: string;
+  featuredMatchLabel?: string;
+  featuredMatchScore?: string;
   featuredMatchHighlight?: string;
 }
+
+export interface AthleteApplication {
+  id: string;
+  fullName: string;
+  nickname: string;
+  age: number;
+  birthDate?: string;
+  phone: string;
+  email: string;
+  position: 'Goleiro' | 'Defensor' | 'Meio-Campo' | 'Atacante';
+  preferredFoot: 'Destro' | 'Canhoto' | 'Ambidestro';
+  preferredNumber?: number;
+  experience: string;
+  city?: string;
+  photoUrl?: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  submittedAt: string;
+  adminNotes?: string;
+}
+

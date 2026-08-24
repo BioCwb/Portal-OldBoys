@@ -74,6 +74,28 @@
         "role": { "type": "string" }
       },
       "required": ["email", "role"]
+    },
+    "AthleteApplication": {
+      "title": "AthleteApplication",
+      "description": "Inscrições e fichas cadastrais de atletas para avaliação da diretoria",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "nickname": { "type": "string" },
+        "age": { "type": "number" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "position": { "type": "string" },
+        "preferredFoot": { "type": "string" },
+        "preferredNumber": { "type": "number" },
+        "experience": { "type": "string" },
+        "city": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "status": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "adminNotes": { "type": "string" }
+      },
+      "required": ["fullName", "age", "phone", "position", "status"]
     }
   },
   "firestore": {
@@ -96,6 +118,10 @@
     "/admins/{adminId}": {
       "schema": "AdminUser",
       "description": "Coleção de administradores autorizados"
+    },
+    "/athlete_applications/{appId}": {
+      "schema": "AthleteApplication",
+      "description": "Candidaturas de novos atletas para avaliação do ADM"
     }
   }
 }

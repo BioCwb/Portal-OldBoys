@@ -28,6 +28,11 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Athlete Applications / Submissions
+    match /athlete_applications/{appId} {
+      allow read, write: if true;
+    }
+
     // Default catch-all
     match /{document=**} {
       allow read, write: if true;

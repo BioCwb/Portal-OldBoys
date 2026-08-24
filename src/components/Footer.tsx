@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Award, Shield, Instagram, Facebook, Youtube, Phone, Send, Check } from 'lucide-react';
+import { Award, Shield, Instagram, Facebook, Youtube, Phone, Send, Check, UserPlus } from 'lucide-react';
 import { CLUB_IMAGES } from '../data/mockData';
 
 interface FooterProps {
   onNavigate: (sectionId: string) => void;
+  onOpenAthleteRegistration?: () => void;
   onOpenAdmin?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAthleteRegistration, onOpenAdmin }) => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -133,8 +134,19 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAdmin }) => {
           </div>
 
           <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold text-white uppercase tracking-wider font-serif">Serviços</h4>
+            <h4 className="text-xs font-bold text-white uppercase tracking-wider font-serif">Serviços & Inscrições</h4>
             <ul className="space-y-2 text-xs">
+              {onOpenAthleteRegistration && (
+                <li>
+                  <button
+                    onClick={onOpenAthleteRegistration}
+                    className="text-amber-400 font-bold hover:text-amber-300 transition-colors flex items-center gap-1.5"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Cadastro de Atleta</span>
+                  </button>
+                </li>
+              )}
               <li>
                 <button onClick={() => onNavigate('loja')} className="hover:text-amber-400 transition-colors">
                   Loja Oficial

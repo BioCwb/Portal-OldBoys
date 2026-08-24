@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Trophy, Award, Crown, Star, History, Image as ImageIcon, ArrowRight, Sparkles } from 'lucide-react';
-import { TROPHIES, CLUB_TIMELINE } from '../data/mockData';
 import { useClubData } from '../context/ClubDataContext';
 import { GalleryModal } from './GalleryModal';
 
 export const HistorySection: React.FC = () => {
-  const { galleryItems } = useClubData();
+  const { galleryItems, timelineEvents, trophies } = useClubData();
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
 
@@ -48,8 +47,8 @@ export const HistorySection: React.FC = () => {
             </h3>
 
             <div className="relative border-l-2 border-amber-500/30 ml-4 space-y-8">
-              {CLUB_TIMELINE.map((item, index) => (
-                <div key={index} className="relative pl-6">
+              {timelineEvents.map((item) => (
+                <div key={item.id} className="relative pl-6">
                   {/* Dot */}
                   <span className="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-amber-500 border-2 border-slate-900 shadow-[0_0_10px_rgba(251,191,36,0.6)]" />
 
@@ -75,7 +74,7 @@ export const HistorySection: React.FC = () => {
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {TROPHIES.map((trophy) => (
+              {trophies.map((trophy) => (
                 <div
                   key={trophy.id}
                   className="bg-slate-900 border border-slate-800 hover:border-amber-500/50 p-5 rounded-2xl shadow-lg transition-all space-y-3 group"

@@ -11,6 +11,7 @@ import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { BookMatchModal } from './components/BookMatchModal';
 import { MatchDetailModal } from './components/MatchDetailModal';
+import { AthleteRegistrationModal } from './components/AthleteRegistrationModal';
 import { AdminPanel } from './components/AdminPanel';
 import { useClubData } from './context/ClubDataContext';
 import { CartItem, Product, Match } from './types';
@@ -24,6 +25,7 @@ export default function App() {
   ]);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isBookMatchOpen, setIsBookMatchOpen] = useState<boolean>(false);
+  const [isAthleteRegOpen, setIsAthleteRegOpen] = useState<boolean>(false);
   const [highlightMatch, setHighlightMatch] = useState<Match | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
 
@@ -97,6 +99,7 @@ export default function App() {
         cartCount={cartCount}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenBookMatch={() => setIsBookMatchOpen(true)}
+        onOpenAthleteRegistration={() => setIsAthleteRegOpen(true)}
         onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
@@ -111,7 +114,7 @@ export default function App() {
 
         <MatchesSection onOpenBookMatch={() => setIsBookMatchOpen(true)} />
 
-        <SquadSection />
+        <SquadSection onOpenAthleteRegistration={() => setIsAthleteRegOpen(true)} />
 
         <HistorySection />
 
@@ -121,7 +124,11 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <Footer onNavigate={handleNavigate} onOpenAdmin={() => setIsAdminOpen(true)} />
+      <Footer
+        onNavigate={handleNavigate}
+        onOpenAthleteRegistration={() => setIsAthleteRegOpen(true)}
+        onOpenAdmin={() => setIsAdminOpen(true)}
+      />
 
       {/* Slide-over Cart Drawer */}
       <CartDrawer
@@ -137,6 +144,12 @@ export default function App() {
       <BookMatchModal
         isOpen={isBookMatchOpen}
         onClose={() => setIsBookMatchOpen(false)}
+      />
+
+      {/* Athlete Self-Registration Modal */}
+      <AthleteRegistrationModal
+        isOpen={isAthleteRegOpen}
+        onClose={() => setIsAthleteRegOpen(false)}
       />
 
       {/* Highlight Match Modal */}

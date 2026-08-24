@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Trophy, Users, Calendar, ArrowRight, Play, Star, MapPin } from 'lucide-react';
-import { CLUB_IMAGES, NEXT_MATCH } from '../data/mockData';
+import { CLUB_IMAGES } from '../data/mockData';
 import { useClubData } from '../context/ClubDataContext';
 import { parseMatchDateTime, calculateTimeRemaining } from '../utils/dateUtils';
 
@@ -14,15 +14,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, onOpenMatc
 
   // Find latest finished match & next upcoming match from state/database
   const lastFinishedMatch = matchHistory.find((m) => m.status === 'FINISHED') || matchHistory[0];
-  const upcomingMatch = matchHistory.find((m) => m.status === 'UPCOMING') || NEXT_MATCH;
+  const upcomingMatch = matchHistory.find((m) => m.status === 'UPCOMING');
 
   // Dynamically calculate countdown based on upcoming match registered date & time
   const [timeLeft, setTimeLeft] = useState(() => {
+    if (!upcomingMatch) return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true };
     const target = parseMatchDateTime(upcomingMatch.date, upcomingMatch.time);
     return calculateTimeRemaining(target);
   });
 
   useEffect(() => {
+    if (!upcomingMatch) return;
     const updateCountdown = () => {
       const target = parseMatchDateTime(upcomingMatch.date, upcomingMatch.time);
       setTimeLeft(calculateTimeRemaining(target));
@@ -31,7 +33,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, onOpenMatc
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, [upcomingMatch.date, upcomingMatch.time]);
+  }, [upcomingMatch?.date, upcomingMatch?.time]);
 
   return (
     <section id="inicio" className="relative bg-[#0B192C] text-white overflow-hidden pt-6 pb-16 lg:pb-24">
@@ -95,58 +97,60 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, onOpenMatc
             </div>
 
             {/* Quick Match Countdown Bar */}
-            <div className="pt-4">
-              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl backdrop-blur-md">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
-                      <Calendar className="w-5 h-5" />
+            {upcomingMatch && (
+              <div className="pt-4">
+                <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl backdrop-blur-md">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                        <Calendar className="w-5 h-5" />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-xs uppercase font-bold text-amber-400 tracking-wider">
+                          {upcomingMatch?.competition || 'Próxima Partida'}
+                        </p>
+                        <p className="text-sm font-bold text-white flex items-center gap-1.5">
+                          <span>{upcomingMatch?.homeTeam?.name || 'Oldboys FC'}</span>
+                          <span className="text-amber-400 font-extrabold">VS</span>
+                          <span>{upcomingMatch?.awayTeam?.name || 'Adversário'}</span>
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-left">
-                      <p className="text-xs uppercase font-bold text-amber-400 tracking-wider">
-                        {upcomingMatch.competition || 'Próxima Partida'}
-                      </p>
-                      <p className="text-sm font-bold text-white flex items-center gap-1.5">
-                        <span>{upcomingMatch.homeTeam?.name || 'Oldboys FC'}</span>
-                        <span className="text-amber-400 font-extrabold">VS</span>
-                        <span>{upcomingMatch.awayTeam?.name || 'Adversário'}</span>
-                      </p>
-                    </div>
-                  </div>
 
-                  {/* Timer Boxes */}
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
-                      <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
-                        {String(timeLeft.days).padStart(2, '0')}
-                      </span>
-                      <span className="text-[9px] uppercase font-bold text-slate-400">Dias</span>
-                    </div>
-                    <span className="text-amber-500 font-bold text-lg">:</span>
-                    <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
-                      <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
-                        {String(timeLeft.hours).padStart(2, '0')}
-                      </span>
-                      <span className="text-[9px] uppercase font-bold text-slate-400">Horas</span>
-                    </div>
-                    <span className="text-amber-500 font-bold text-lg">:</span>
-                    <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
-                      <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
-                        {String(timeLeft.minutes).padStart(2, '0')}
-                      </span>
-                      <span className="text-[9px] uppercase font-bold text-slate-400">Min</span>
-                    </div>
-                    <span className="text-amber-500 font-bold text-lg">:</span>
-                    <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
-                      <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
-                        {String(timeLeft.seconds).padStart(2, '0')}
-                      </span>
-                      <span className="text-[9px] uppercase font-bold text-slate-400">Seg</span>
+                    {/* Timer Boxes */}
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
+                        <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
+                          {String(timeLeft.days).padStart(2, '0')}
+                        </span>
+                        <span className="text-[9px] uppercase font-bold text-slate-400">Dias</span>
+                      </div>
+                      <span className="text-amber-500 font-bold text-lg">:</span>
+                      <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
+                        <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
+                          {String(timeLeft.hours).padStart(2, '0')}
+                        </span>
+                        <span className="text-[9px] uppercase font-bold text-slate-400">Horas</span>
+                      </div>
+                      <span className="text-amber-500 font-bold text-lg">:</span>
+                      <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
+                        <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
+                          {String(timeLeft.minutes).padStart(2, '0')}
+                        </span>
+                        <span className="text-[9px] uppercase font-bold text-slate-400">Min</span>
+                      </div>
+                      <span className="text-amber-500 font-bold text-lg">:</span>
+                      <div className="bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 text-center min-w-[48px]">
+                        <span className="block text-base sm:text-lg font-black text-amber-400 leading-none">
+                          {String(timeLeft.seconds).padStart(2, '0')}
+                        </span>
+                        <span className="text-[9px] uppercase font-bold text-slate-400">Seg</span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right Column: Hero Visual Showcase */}
@@ -184,17 +188,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, onOpenMatc
                 <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-slate-800">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs uppercase font-bold text-amber-400 tracking-wider">Último Resultado</p>
+                      <p className="text-xs uppercase font-bold text-amber-400 tracking-wider">
+                        {heroConfig.featuredMatchLabel || 'ÚLTIMO RESULTADO'}
+                      </p>
                       <h4 className="text-lg font-black text-white">
-                        {lastFinishedMatch
-                          ? `${lastFinishedMatch.homeTeam.name} ${lastFinishedMatch.homeTeam.score ?? 0} x ${lastFinishedMatch.awayTeam.score ?? 0} ${lastFinishedMatch.awayTeam.name}`
-                          : 'Oldboys FC 3 x 1 FC União'}
+                        {heroConfig.featuredMatchScore ||
+                          (lastFinishedMatch
+                            ? `${lastFinishedMatch.homeTeam.name} ${lastFinishedMatch.homeTeam.score ?? 0} x ${lastFinishedMatch.awayTeam.score ?? 0} ${lastFinishedMatch.awayTeam.name}`
+                            : 'Oldboys FC 3 x 2 Fanaticos')}
                       </h4>
                       <p className="text-xs text-slate-300 mt-0.5">
                         {heroConfig.featuredMatchHighlight ||
                           (lastFinishedMatch?.scorers && lastFinishedMatch.scorers.length > 0
                             ? `Gols: ${lastFinishedMatch.scorers.join(', ')}`
-                            : lastFinishedMatch?.summary || '3 Gols do artilheiro Roberto "Canhota"')}
+                            : lastFinishedMatch?.summary ||
+                              'Com duas grandes defesas de Viana e 3 cobranças seguras de Seedorf, Daniclei e Deoclecio. sagramos Bicampeões da copa barro preto.')}
                       </p>
                     </div>
                     <button

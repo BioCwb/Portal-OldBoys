@@ -8,6 +8,8 @@ import {
   GalleryItem,
   TimelineEvent,
   MembershipPlan,
+  AthleteApplication,
+  Championship,
 } from '../types';
 
 import crestImg from '../assets/images/oldboys_real_crest_1785368867791.jpg';
@@ -320,13 +322,35 @@ export const MATCH_HISTORY: Match[] = [
   },
 ];
 
+export const DEFAULT_CHAMPIONSHIPS: Championship[] = [
+  {
+    id: 'champ-1',
+    name: 'Copa Barro Preto Veteranos 2026',
+    year: '2026',
+    isActive: true,
+    teams: [
+      { id: 't1', name: 'Oldboys FC', logoUrl: crestImg },
+      { id: 't2', name: 'FC União', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=FCUniao' },
+      { id: 't3', name: 'Real Master FC', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=RealMaster' },
+      { id: 't4', name: 'Botafogo Master', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=BotafogoMaster' },
+      { id: 't5', name: 'Atlético Veteranos', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=AtleticoVet' },
+      { id: 't6', name: 'Grêmio Amigos', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=GremioAmigos' }
+    ],
+    matches: [
+      { id: 'cm-1', homeTeamId: 't1', awayTeamId: 't2', homeScore: 3, awayScore: 1, status: 'FINISHED', date: '28/07/2026', round: 1 },
+      { id: 'cm-2', homeTeamId: 't5', awayTeamId: 't1', homeScore: 0, awayScore: 2, status: 'FINISHED', date: '20/07/2026', round: 2 },
+      { id: 'cm-3', homeTeamId: 't1', awayTeamId: 't4', homeScore: 2, awayScore: 2, status: 'FINISHED', date: '12/07/2026', round: 3 }
+    ]
+  }
+];
+
 export const STANDINGS: StandingEntry[] = [
-  { position: 1, teamName: 'Oldboys FC', logoUrl: crestImg, played: 7, wins: 5, draws: 2, losses: 0, goalsFor: 18, goalsAgainst: 6, points: 17, form: ['W', 'W', 'D', 'W', 'W'] },
-  { position: 2, teamName: 'FC União', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=FCUniao', played: 7, wins: 4, draws: 1, losses: 2, goalsFor: 14, goalsAgainst: 9, points: 13, form: ['L', 'W', 'W', 'L', 'W'] },
-  { position: 3, teamName: 'Real Master FC', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=RealMaster', played: 7, wins: 3, draws: 3, losses: 1, goalsFor: 11, goalsAgainst: 8, points: 12, form: ['D', 'W', 'D', 'W', 'L'] },
-  { position: 4, teamName: 'Botafogo Master', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=BotafogoMaster', played: 7, wins: 3, draws: 2, losses: 2, goalsFor: 12, goalsAgainst: 10, points: 11, form: ['D', 'L', 'W', 'W', 'D'] },
-  { position: 5, teamName: 'Atlético Veteranos', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=AtleticoVet', played: 7, wins: 2, draws: 1, losses: 4, goalsFor: 8, goalsAgainst: 13, points: 7, form: ['L', 'L', 'D', 'W', 'L'] },
-  { position: 6, teamName: 'Grêmio Amigos', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=GremioAmigos', played: 7, wins: 1, draws: 1, losses: 5, goalsFor: 6, goalsAgainst: 17, points: 4, form: ['L', 'L', 'L', 'L', 'D'] },
+  { position: 1, teamName: 'Oldboys FC', logoUrl: crestImg, played: 7, wins: 5, draws: 2, losses: 0, goalsFor: 18, goalsAgainst: 6, points: 17, form: ['W', 'W', 'D', 'W', 'W'], teamId: 'tmp', goalDifference: 0 },
+  { position: 2, teamName: 'FC União', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=FCUniao', played: 7, wins: 4, draws: 1, losses: 2, goalsFor: 14, goalsAgainst: 9, points: 13, form: ['L', 'W', 'W', 'L', 'W'], teamId: 'tmp', goalDifference: 0 },
+  { position: 3, teamName: 'Real Master FC', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=RealMaster', played: 7, wins: 3, draws: 3, losses: 1, goalsFor: 11, goalsAgainst: 8, points: 12, form: ['D', 'W', 'D', 'W', 'L'], teamId: 'tmp', goalDifference: 0 },
+  { position: 4, teamName: 'Botafogo Master', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=BotafogoMaster', played: 7, wins: 3, draws: 2, losses: 2, goalsFor: 12, goalsAgainst: 10, points: 11, form: ['D', 'L', 'W', 'W', 'D'], teamId: 'tmp', goalDifference: 0 },
+  { position: 5, teamName: 'Atlético Veteranos', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=AtleticoVet', played: 7, wins: 2, draws: 1, losses: 4, goalsFor: 8, goalsAgainst: 13, points: 7, form: ['L', 'L', 'D', 'W', 'L'], teamId: 'tmp', goalDifference: 0 },
+  { position: 6, teamName: 'Grêmio Amigos', logoUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=GremioAmigos', played: 7, wins: 1, draws: 1, losses: 5, goalsFor: 6, goalsAgainst: 17, points: 4, form: ['L', 'L', 'L', 'L', 'D'], teamId: 'tmp', goalDifference: 0 },
 ];
 
 export const STORE_PRODUCTS: Product[] = [
@@ -441,26 +465,31 @@ export const TROPHIES: Trophy[] = [
 
 export const CLUB_TIMELINE: TimelineEvent[] = [
   {
+    id: 'time-1',
     year: '2017 (17/12)',
     title: 'A Fundação do Old Boys Futebol Clube',
     description: 'Em 17 de Dezembro de 2017, a diretoria e atletas fundaram o Old Boys FC, oficializando a mística do leão coroado e as cores azul elétrico e preto.',
   },
   {
+    id: 'time-2',
     year: '2019',
     title: 'O Primeiro Título Estadual Master',
     description: 'Conquista invicta do Torneio Regional e consagração do elenco de veteranos.',
   },
   {
+    id: 'time-3',
     year: '2022',
     title: 'Sede Própria & Grama Sintética Premium',
     description: 'Inauguração do complexo esportivo completo com vestiários climatizados e área de eventos para a família Old Boys.',
   },
   {
+    id: 'time-4',
     year: '2025',
     title: 'Título Sul-Americano de Veteranos',
     description: 'Primeira excursão internacional no Uruguai, conquistando a taça continental invicta.',
   },
   {
+    id: 'time-5',
     year: '2026',
     title: 'Portal Digital Oficial & Expansão de Sócios',
     description: 'Modernização completa do clube com aplicativo oficial, programa de sócios e loja virtual.',
@@ -586,4 +615,42 @@ export const GALLERY_ITEMS: GalleryItem[] = [
     featured: false,
   },
 ];
+
+export const SAMPLE_APPLICATIONS: AthleteApplication[] = [
+  {
+    id: 'app-sample-1',
+    fullName: 'Roberto Silveira Santos',
+    nickname: 'Beto Canhão',
+    age: 39,
+    birthDate: '1987-04-12',
+    phone: '(31) 98765-4321',
+    email: 'betocanhao@gmail.com',
+    position: 'Meio-Campo',
+    preferredFoot: 'Canhoto',
+    preferredNumber: 11,
+    experience: 'Ex-atleta amador de Belo Horizonte com passagens por ligas regionais de veteranos. Meia de criação com bom passe e chute de média distância.',
+    city: 'Belo Horizonte / MG',
+    photoUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=800',
+    status: 'PENDING',
+    submittedAt: '18/08/2026 às 14:30',
+  },
+  {
+    id: 'app-sample-2',
+    fullName: 'Carlos Eduardo Mendes',
+    nickname: 'Edu Muralha',
+    age: 42,
+    birthDate: '1984-09-25',
+    phone: '(31) 99123-8877',
+    email: 'edu.muralha84@gmail.com',
+    position: 'Goleiro',
+    preferredFoot: 'Destro',
+    preferredNumber: 1,
+    experience: 'Goleiro experiente com mais de 20 anos no futebol amador e campeonatos master. Seguro nas saídas de bola e forte liderança em campo.',
+    city: 'Contagem / MG',
+    photoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=800',
+    status: 'PENDING',
+    submittedAt: '19/08/2026 às 10:15',
+  },
+];
+
 

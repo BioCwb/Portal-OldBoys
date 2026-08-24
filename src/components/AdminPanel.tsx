@@ -26,11 +26,22 @@ import {
   Star,
   Filter,
   Image as ImageIcon,
+  UserCheck,
+  UserX,
+  UserPlus,
+  Phone,
+  Mail,
+  MessageCircle,
+  CheckCircle2,
+  XCircle,
+  Eye,
+  Search,
 } from 'lucide-react';
 import { useClubData } from '../context/ClubDataContext';
-import { NewsArticle, Player, Match, Product, HeroConfig, GalleryItem } from '../types';
+import { NewsArticle, Player, Match, Product, HeroConfig, GalleryItem, TimelineEvent, Trophy as TrophyItem, AthleteApplication } from '../types';
 import { CLUB_IMAGES } from '../data/mockData';
 import { ImageUploadField } from './ImageUploadField';
+import { AdminChampionshipsTab } from './AdminChampionshipsTab';
 
 interface AdminPanelProps {
   onClose: () => void;
@@ -43,6 +54,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     matchHistory,
     storeProducts,
     galleryItems,
+    timelineEvents,
+    trophies,
+    athleteApplications,
     heroConfig,
     updateHeroConfig,
     addNews,
@@ -60,6 +74,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     addGalleryItem,
     updateGalleryItem,
     deleteGalleryItem,
+    addTimelineEvent,
+    updateTimelineEvent,
+    deleteTimelineEvent,
+    addTrophy,
+    updateTrophy,
+    deleteTrophy,
+    submitAthleteApplication,
+    updateAthleteApplication,
+    approveAthleteApplication,
+    rejectAthleteApplication,
+    deleteAthleteApplication,
     resetToDefaults,
     exportDataJSON,
     importDataJSON,
@@ -108,7 +133,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     setIsLoggingIn(false);
   };
 
-  const [activeTab, setActiveTab] = useState<'hero' | 'news' | 'squad' | 'matches' | 'store' | 'gallery' | 'config'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'news' | 'squad' | 'applications' | 'matches' | 'championships' | 'store' | 'gallery' | 'timeline' | 'trophies' | 'config'>('hero');
+
+  // Athlete Applications State
+  const [appFilter, setAppFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [appSearch, setAppSearch] = useState('');
+  const [selectedAppDetail, setSelectedAppDetail] = useState<AthleteApplication | null>(null);
+  const [approvingApp, setApprovingApp] = useState<AthleteApplication | null>(null);
+  const [approveOverrides, setApproveOverrides] = useState<{
+    number: number;
+    position: Player['position'];
+    bio: string;
+  }>({
+    number: 10,
+    position: 'Meio-Campo',
+    bio: '',
+  });
+  const [rejectingApp, setRejectingApp] = useState<AthleteApplication | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const [heroForm, setHeroForm] = useState<HeroConfig>(heroConfig);
 
@@ -203,6 +245,127 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       updateGalleryItem(editingGalleryItem.id, payload);
       showStatus('Foto atualizada no Mural de Memórias!');
       setEditingGalleryItem(null);
+    }
+  };
+
+  // Timeline State & Handlers
+  const [editingTimelineEvent, setEditingTimelineEvent] = useState<TimelineEvent | null>(null);
+  const [isCreatingTimelineEvent, setIsCreatingTimelineEvent] = useState(false);
+  const [timelineForm, setTimelineForm] = useState<{
+    year: string;
+    title: string;
+    description: string;
+    imageUrl: string;
+  }>({
+    year: '',
+    title: '',
+    description: '',
+    imageUrl: '',
+  });
+
+  const openCreateTimelineEvent = () => {
+    setTimelineForm({
+      year: new Date().getFullYear().toString(),
+      title: '',
+      description: '',
+      imageUrl: '',
+    });
+    setIsCreatingTimelineEvent(true);
+  };
+
+  const openEditTimelineEvent = (item: TimelineEvent) => {
+    setEditingTimelineEvent(item);
+    setTimelineForm({
+      year: item.year,
+      title: item.title,
+      description: item.description,
+      imageUrl: item.imageUrl || '',
+    });
+  };
+
+  const handleSaveTimelineEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!timelineForm.year || !timelineForm.title) {
+      alert('Ano e Título são obrigatórios!');
+      return;
+    }
+    const payload = {
+      year: timelineForm.year,
+      title: timelineForm.title,
+      description: timelineForm.description,
+      imageUrl: timelineForm.imageUrl || undefined,
+    };
+    if (isCreatingTimelineEvent) {
+      addTimelineEvent(payload);
+      showStatus('Evento adicionado à Linha do Tempo!');
+      setIsCreatingTimelineEvent(false);
+    } else if (editingTimelineEvent) {
+      updateTimelineEvent(editingTimelineEvent.id, payload);
+      showStatus('Evento da Linha do Tempo atualizado!');
+      setEditingTimelineEvent(null);
+    }
+  };
+
+  // Trophy State & Handlers
+  const [editingTrophy, setEditingTrophy] = useState<TrophyItem | null>(null);
+  const [isCreatingTrophy, setIsCreatingTrophy] = useState(false);
+  const [trophyForm, setTrophyForm] = useState<{
+    year: string;
+    title: string;
+    category: string;
+    description: string;
+    iconName: string;
+  }>({
+    year: '',
+    title: '',
+    category: 'Campeonato',
+    description: '',
+    iconName: 'Trophy',
+  });
+
+  const openCreateTrophy = () => {
+    setTrophyForm({
+      year: new Date().getFullYear().toString(),
+      title: '',
+      category: 'Campeonato Oficial',
+      description: '',
+      iconName: 'Trophy',
+    });
+    setIsCreatingTrophy(true);
+  };
+
+  const openEditTrophy = (item: TrophyItem) => {
+    setEditingTrophy(item);
+    setTrophyForm({
+      year: item.year,
+      title: item.title,
+      category: item.category,
+      description: item.description,
+      iconName: item.iconName || 'Trophy',
+    });
+  };
+
+  const handleSaveTrophy = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trophyForm.title || !trophyForm.year) {
+      alert('Título e Ano do troféu são obrigatórios!');
+      return;
+    }
+    const payload = {
+      year: trophyForm.year,
+      title: trophyForm.title,
+      category: trophyForm.category,
+      description: trophyForm.description,
+      iconName: trophyForm.iconName,
+    };
+    if (isCreatingTrophy) {
+      addTrophy(payload);
+      showStatus('Troféu/Conquista adicionada com sucesso!');
+      setIsCreatingTrophy(false);
+    } else if (editingTrophy) {
+      updateTrophy(editingTrophy.id, payload);
+      showStatus('Troféu/Conquista atualizada com sucesso!');
+      setEditingTrophy(null);
     }
   };
 
@@ -386,10 +549,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       matches: Number(playerForm.matches),
       goals: Number(playerForm.goals),
       assists: Number(playerForm.assists),
-      age: Number(playerForm.age),
-      joinedYear: Number(playerForm.joinedYear),
-      favoriteLeg: playerForm.favoriteLeg,
-      radarStats: {
+      age: Number(playerForm.age) || 38,
+      joinedYear: Number(playerForm.joinedYear) || 2017,
+      favoriteLeg: playerForm.favoriteLeg || 'Destro',
+      radarStats: editingPlayer?.radarStats || {
         speed: 80,
         passing: 85,
         shooting: 82,
@@ -877,6 +1040,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           </button>
 
           <button
+            onClick={() => setActiveTab('applications')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all relative ${
+              activeTab === 'applications'
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-lg shadow-amber-500/20 font-black'
+                : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <UserPlus className="w-4 h-4 text-amber-400" />
+            <span>Candidaturas & Atletas ({athleteApplications.length})</span>
+            {athleteApplications.filter((a) => a.status === 'PENDING').length > 0 && (
+              <span className="bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full shadow animate-pulse">
+                {athleteApplications.filter((a) => a.status === 'PENDING').length} novo(s)
+              </span>
+            )}
+          </button>
+
+          <button
             onClick={() => setActiveTab('matches')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'matches'
@@ -886,6 +1066,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           >
             <Trophy className="w-4 h-4" />
             <span>Jogos ({matchHistory.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('championships')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'championships'
+                ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 font-black'
+                : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <Layout className="w-4 h-4" />
+            <span>Campeonatos</span>
           </button>
 
           <button
@@ -910,6 +1102,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           >
             <ImageIcon className="w-4 h-4" />
             <span>Mural & Galeria ({galleryItems.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('timeline')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'timeline'
+                ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 font-black'
+                : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <Star className="w-4 h-4" />
+            <span>Linha do Tempo ({timelineEvents.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('trophies')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'trophies'
+                ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20 font-black'
+                : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+            <span>Conquistas ({trophies.length})</span>
           </button>
 
           <button
@@ -1031,20 +1247,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                    Destaque do Card do Último Resultado (Canto Inferior da Foto)
-                  </label>
-                  <input
-                    type="text"
-                    value={heroForm.featuredMatchHighlight || ''}
-                    onChange={(e) => setHeroForm({ ...heroForm, featuredMatchHighlight: e.target.value })}
-                    placeholder='Ex: 3 Gols do artilheiro Roberto "Canhota"'
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    * O placar do último jogo (ex: Oldboys FC 3 x 1 FC União) é atualizado automaticamente com base nos jogos finalizados cadastrados na aba "Jogos".
-                  </p>
+                {/* Seção Card de Resultado em Destaque */}
+                <div className="p-4 sm:p-5 bg-slate-950/60 border border-slate-800/80 rounded-2xl space-y-4">
+                  <div className="flex items-center gap-2 border-b border-slate-800/80 pb-2.5">
+                    <Trophy className="w-4 h-4 text-amber-400" />
+                    <h3 className="text-xs font-black uppercase text-amber-400 tracking-wider">
+                      Card de Resultado em Destaque (Canto Inferior da Foto Principal)
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
+                        Rótulo do Card
+                      </label>
+                      <input
+                        type="text"
+                        value={heroForm.featuredMatchLabel || ''}
+                        onChange={(e) => setHeroForm({ ...heroForm, featuredMatchLabel: e.target.value })}
+                        placeholder="Ex: ÚLTIMO RESULTADO"
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
+                        Placar / Confronto Personalizado
+                      </label>
+                      <input
+                        type="text"
+                        value={heroForm.featuredMatchScore || ''}
+                        onChange={(e) => setHeroForm({ ...heroForm, featuredMatchScore: e.target.value })}
+                        placeholder="Ex: Oldboys FC 3 x 2 Fanaticos"
+                        className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs text-white font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
+                      Descrição / Resumo do Resultado
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={heroForm.featuredMatchHighlight || ''}
+                      onChange={(e) => setHeroForm({ ...heroForm, featuredMatchHighlight: e.target.value })}
+                      placeholder="Ex: Com duas grandes defesas de Viana e 3 cobranças seguras de Seedorf..."
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 rounded-xl p-3 text-xs text-white"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      💡 *Se preenchidos, os textos acima serão exibidos no card da foto. Caso fiquem em branco, o sistema usará automaticamente a última partida finalizada cadastrada na aba "Jogos".
+                    </p>
+                  </div>
                 </div>
 
                 <div className="pt-4 border-t border-slate-800 flex justify-end">
@@ -1186,7 +1440,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     </div>
 
                     <div className="p-4 space-y-1">
-                      <h3 className="font-extrabold text-white text-base">{player.name}</h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-extrabold text-white text-base truncate">{player.name}</h3>
+                        <span className="shrink-0 text-xs font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                          {player.age || 38} anos
+                        </span>
+                      </div>
                       <p className="text-xs text-amber-400 font-semibold">"{player.nickname}"</p>
                       <div className="grid grid-cols-3 gap-1 pt-2 border-t border-slate-800 text-center text-xs">
                         <div>
@@ -1228,6 +1487,712 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* ==========================================================
+            TAB: CANDIDATURAS & ATLETAS / APPLICATIONS
+           ========================================================== */}
+        {activeTab === 'applications' && (
+          <div className="space-y-6">
+            {/* Header & Stats */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-black text-white font-serif flex items-center gap-2">
+                  <UserPlus className="w-5 h-5 text-amber-400" />
+                  <span>Candidaturas & Inscrições de Atletas</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  Gerencie os atletas que se cadastraram pelo site. Ao aprovar, o atleta é integrado imediatamente ao elenco oficial do clube!
+                </p>
+              </div>
+
+              {/* Status Counters */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                  <span className="text-slate-400">Total:</span>
+                  <span className="font-black text-white">{athleteApplications.length}</span>
+                </div>
+                <div className="bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                  <span className="text-amber-400 font-bold">Pendentes:</span>
+                  <span className="font-black text-amber-400">
+                    {athleteApplications.filter((a) => a.status === 'PENDING').length}
+                  </span>
+                </div>
+                <div className="bg-green-500/10 border border-green-500/30 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                  <span className="text-green-400 font-bold">Aprovados:</span>
+                  <span className="font-black text-green-400">
+                    {athleteApplications.filter((a) => a.status === 'APPROVED').length}
+                  </span>
+                </div>
+                <div className="bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2">
+                  <span className="text-red-400 font-bold">Recusados:</span>
+                  <span className="font-black text-red-400">
+                    {athleteApplications.filter((a) => a.status === 'REJECTED').length}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Filter and Search Bar */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/80 p-3 rounded-2xl border border-slate-800">
+              {/* Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                <button
+                  onClick={() => setAppFilter('ALL')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    appFilter === 'ALL'
+                      ? 'bg-amber-500 text-slate-950 font-black'
+                      : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                  }`}
+                >
+                  Todas ({athleteApplications.length})
+                </button>
+                <button
+                  onClick={() => setAppFilter('PENDING')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    appFilter === 'PENDING'
+                      ? 'bg-amber-500 text-slate-950 font-black'
+                      : 'bg-slate-950 text-amber-400 hover:bg-slate-800 border border-amber-500/30'
+                  }`}
+                >
+                  <span>Pendentes</span>
+                  {athleteApplications.filter((a) => a.status === 'PENDING').length > 0 && (
+                    <span className="bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.2 rounded-full">
+                      {athleteApplications.filter((a) => a.status === 'PENDING').length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setAppFilter('APPROVED')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    appFilter === 'APPROVED'
+                      ? 'bg-green-500 text-slate-950 font-black'
+                      : 'bg-slate-950 text-green-400 hover:bg-slate-800 border border-green-500/30'
+                  }`}
+                >
+                  Aprovadas ({athleteApplications.filter((a) => a.status === 'APPROVED').length})
+                </button>
+                <button
+                  onClick={() => setAppFilter('REJECTED')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    appFilter === 'REJECTED'
+                      ? 'bg-red-500 text-white font-black'
+                      : 'bg-slate-950 text-red-400 hover:bg-slate-800 border border-red-500/30'
+                  }`}
+                >
+                  Recusadas ({athleteApplications.filter((a) => a.status === 'REJECTED').length})
+                </button>
+              </div>
+
+              {/* Search */}
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Buscar por nome, posição, cidade..."
+                  value={appSearch}
+                  onChange={(e) => setAppSearch(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-400 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Applications List Grid */}
+            {athleteApplications
+              .filter((app) => {
+                if (appFilter !== 'ALL' && app.status !== appFilter) return false;
+                if (!appSearch.trim()) return true;
+                const q = appSearch.toLowerCase();
+                return (
+                  app.fullName.toLowerCase().includes(q) ||
+                  (app.nickname && app.nickname.toLowerCase().includes(q)) ||
+                  app.position.toLowerCase().includes(q) ||
+                  app.city.toLowerCase().includes(q) ||
+                  app.phone.includes(q) ||
+                  app.email.toLowerCase().includes(q)
+                );
+              })
+              .length === 0 ? (
+              <div className="py-16 text-center bg-slate-900/50 border border-slate-800 rounded-2xl space-y-3">
+                <UserPlus className="w-10 h-10 text-slate-600 mx-auto" />
+                <p className="text-sm text-slate-400 font-medium">
+                  Nenhuma candidatura encontrada com os filtros selecionados.
+                </p>
+                {appFilter !== 'ALL' && (
+                  <button
+                    onClick={() => setAppFilter('ALL')}
+                    className="text-xs text-amber-400 hover:underline font-bold"
+                  >
+                    Ver todas as inscrições
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {athleteApplications
+                  .filter((app) => {
+                    if (appFilter !== 'ALL' && app.status !== appFilter) return false;
+                    if (!appSearch.trim()) return true;
+                    const q = appSearch.toLowerCase();
+                    return (
+                      app.fullName.toLowerCase().includes(q) ||
+                      (app.nickname && app.nickname.toLowerCase().includes(q)) ||
+                      app.position.toLowerCase().includes(q) ||
+                      app.city.toLowerCase().includes(q) ||
+                      app.phone.includes(q) ||
+                      app.email.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((app) => {
+                    const cleanPhone = app.phone.replace(/\D/g, '');
+                    return (
+                      <div
+                        key={app.id}
+                        className={`bg-slate-900 border rounded-2xl overflow-hidden shadow-lg flex flex-col justify-between transition-all ${
+                          app.status === 'PENDING'
+                            ? 'border-amber-500/50 shadow-amber-500/5'
+                            : app.status === 'APPROVED'
+                            ? 'border-green-500/30'
+                            : 'border-slate-800 opacity-80'
+                        }`}
+                      >
+                        <div>
+                          {/* Card Header & Photo */}
+                          <div className="p-4 pb-3 flex items-start gap-3 border-b border-slate-800/80 bg-slate-950/40">
+                            <div className="relative w-16 h-16 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
+                              <img
+                                src={
+                                  app.photoUrl ||
+                                  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
+                                }
+                                alt={app.fullName}
+                                className="w-full h-full object-cover"
+                                referrerPolicy="no-referrer"
+                              />
+                              {app.preferredNumber && (
+                                <span className="absolute bottom-0 right-0 bg-slate-950/90 text-amber-400 text-[10px] font-black px-1 rounded-tl border-t border-l border-amber-500/30 font-serif">
+                                  #{app.preferredNumber}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-1">
+                                <h3 className="font-extrabold text-white text-sm truncate">
+                                  {app.fullName}
+                                </h3>
+                              </div>
+                              {app.nickname && (
+                                <p className="text-xs text-amber-400 font-bold italic">
+                                  "{app.nickname}"
+                                </p>
+                              )}
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="text-[11px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                                  {app.age} anos
+                                </span>
+                                <span className="text-[10px] font-semibold text-slate-400">
+                                  {app.position}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Card Info Details */}
+                          <div className="p-4 space-y-2.5 text-xs">
+                            {/* Status Badge */}
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-400 text-[11px]">Status:</span>
+                              {app.status === 'PENDING' ? (
+                                <span className="bg-amber-500/15 border border-amber-500/40 text-amber-300 font-extrabold text-[10px] px-2.5 py-1 rounded-full flex items-center gap-1.5 animate-pulse">
+                                  <Sparkles className="w-3 h-3" />
+                                  AGUARDANDO APROVAÇÃO
+                                </span>
+                              ) : app.status === 'APPROVED' ? (
+                                <span className="bg-green-500/15 border border-green-500/40 text-green-300 font-extrabold text-[10px] px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  APROVADO NO ELENCO
+                                </span>
+                              ) : (
+                                <span className="bg-red-500/15 border border-red-500/40 text-red-300 font-extrabold text-[10px] px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                                  <XCircle className="w-3 h-3" />
+                                  RECUSADO
+                                </span>
+                              )}
+                            </div>
+
+                            {/* City / Pé */}
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                              <div className="bg-slate-950/70 p-2 rounded-xl border border-slate-800">
+                                <span className="block text-[10px] text-slate-500 font-bold uppercase">
+                                  Cidade / Região
+                                </span>
+                                <span className="font-semibold text-slate-300 truncate block">
+                                  {app.city || 'Não informada'}
+                                </span>
+                              </div>
+                              <div className="bg-slate-950/70 p-2 rounded-xl border border-slate-800">
+                                <span className="block text-[10px] text-slate-500 font-bold uppercase">
+                                  Pé Preferido
+                                </span>
+                                <span className="font-semibold text-slate-300">
+                                  {app.preferredFoot || 'Destro'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Contact Links */}
+                            <div className="pt-1 flex flex-wrap gap-2">
+                              <a
+                                href={`https://wa.me/55${cleanPhone}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex-1 bg-green-950/40 hover:bg-green-900/50 border border-green-500/30 text-green-300 font-bold py-1.5 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition-colors"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>WhatsApp ({app.phone})</span>
+                              </a>
+                              <a
+                                href={`mailto:${app.email}`}
+                                className="p-1.5 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl transition-colors"
+                                title={app.email}
+                              >
+                                <Mail className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+
+                            {/* Experience Summary */}
+                            {app.experience && (
+                              <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80">
+                                <span className="block text-[10px] text-slate-500 font-bold uppercase mb-0.5">
+                                  Histórico / Resumo
+                                </span>
+                                <p className="text-[11px] text-slate-300 line-clamp-2 leading-relaxed">
+                                  {app.experience}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Admin Notes if any */}
+                            {app.adminNotes && (
+                              <div className="bg-blue-950/30 border border-blue-500/20 p-2 rounded-xl text-[11px] text-blue-200">
+                                <span className="font-bold text-blue-400">Nota ADM: </span>
+                                {app.adminNotes}
+                              </div>
+                            )}
+
+                            <div className="text-[10px] text-slate-500 text-right pt-0.5">
+                              Enviado em: {app.submittedAt}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="p-3 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between gap-2">
+                          <button
+                            onClick={() => setSelectedAppDetail(app)}
+                            className="text-xs text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Detalhes</span>
+                          </button>
+
+                          <div className="flex items-center gap-1.5">
+                            {app.status !== 'APPROVED' ? (
+                              <button
+                                onClick={() => {
+                                  setApprovingApp(app);
+                                  setApproveOverrides({
+                                    number: app.preferredNumber || 99,
+                                    position: (app.position as Player['position']) || 'Meio-Campo',
+                                    bio:
+                                      app.experience ||
+                                      `Atleta aprovado na seletiva em ${new Date().toLocaleDateString(
+                                        'pt-BR'
+                                      )}.`,
+                                  });
+                                }}
+                                className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 shadow-md shadow-green-500/20 transition-all hover:scale-105"
+                              >
+                                <UserCheck className="w-3.5 h-3.5" />
+                                <span>Aprovar & Integrar</span>
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-green-400 font-bold px-2 py-1 bg-green-500/10 rounded-lg border border-green-500/20">
+                                Integrado ao Elenco
+                              </span>
+                            )}
+
+                            {app.status === 'PENDING' && (
+                              <button
+                                onClick={() => {
+                                  setRejectingApp(app);
+                                  setRejectReason('');
+                                }}
+                                className="bg-red-500/10 hover:bg-red-500/25 text-red-400 border border-red-500/30 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                                title="Recusar Inscrição"
+                              >
+                                <UserX className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
+                            <button
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    `Excluir o registro de candidatura de "${app.fullName}"?`
+                                  )
+                                ) {
+                                  deleteAthleteApplication(app.id);
+                                  showStatus('Candidatura removida!');
+                                }
+                              }}
+                              className="p-1.5 bg-slate-900 hover:bg-red-500/20 text-slate-500 hover:text-red-400 rounded-lg transition-colors"
+                              title="Excluir Registro"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+
+            {/* Approval Modal */}
+            {approvingApp && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+                <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-slate-100 space-y-5">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div className="flex items-center gap-2 text-green-400">
+                      <UserCheck className="w-6 h-6" />
+                      <h3 className="text-lg font-black text-white font-serif">
+                        APROVAR ATLETA NO ELENCO
+                      </h3>
+                    </div>
+                    <button
+                      onClick={() => setApprovingApp(null)}
+                      className="p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-lg"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex items-center gap-4">
+                    <img
+                      src={
+                        approvingApp.photoUrl ||
+                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
+                      }
+                      alt={approvingApp.fullName}
+                      className="w-16 h-16 rounded-xl object-cover border border-amber-500/40"
+                    />
+                    <div>
+                      <h4 className="font-extrabold text-white text-base">
+                        {approvingApp.fullName}
+                      </h4>
+                      <p className="text-xs text-amber-400 font-semibold">
+                        "{approvingApp.nickname}" • {approvingApp.age} anos
+                      </p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {approvingApp.city} • {approvingApp.phone}
+                      </p>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await approveAthleteApplication(approvingApp.id, {
+                        number: Number(approveOverrides.number),
+                        position: approveOverrides.position,
+                        bio: approveOverrides.bio,
+                      });
+                      showStatus(
+                        `Atleta ${approvingApp.fullName} aprovado e adicionado ao Elenco Oficial!`
+                      );
+                      setApprovingApp(null);
+                    }}
+                    className="space-y-4"
+                  >
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-300 mb-1">
+                          Nº da Camisa Oficial *
+                        </label>
+                        <input
+                          required
+                          type="number"
+                          min="1"
+                          max="99"
+                          value={approveOverrides.number}
+                          onChange={(e) =>
+                            setApproveOverrides({
+                              ...approveOverrides,
+                              number: Number(e.target.value),
+                            })
+                          }
+                          className="w-full bg-slate-950 border border-slate-800 focus:border-green-500 rounded-xl px-3.5 py-2 text-xs text-amber-400 font-extrabold outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-300 mb-1">
+                          Posição no Elenco *
+                        </label>
+                        <select
+                          value={approveOverrides.position}
+                          onChange={(e) =>
+                            setApproveOverrides({
+                              ...approveOverrides,
+                              position: e.target.value as Player['position'],
+                            })
+                          }
+                          className="w-full bg-slate-950 border border-slate-800 focus:border-green-500 rounded-xl px-3 py-2 text-xs text-white font-bold outline-none"
+                        >
+                          <option value="Goleiro">Goleiro</option>
+                          <option value="Defensor">Defensor</option>
+                          <option value="Meio-Campo">Meio-Campo</option>
+                          <option value="Atacante">Atacante</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1">
+                        Biografia / Apresentação do Atleta
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={approveOverrides.bio}
+                        onChange={(e) =>
+                          setApproveOverrides({
+                            ...approveOverrides,
+                            bio: e.target.value,
+                          })
+                        }
+                        className="w-full bg-slate-950 border border-slate-800 focus:border-green-500 rounded-xl px-3.5 py-2 text-xs text-white outline-none resize-none"
+                      />
+                    </div>
+
+                    <div className="pt-2 flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setApprovingApp(null)}
+                        className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        className="flex-1 py-2.5 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-green-500/20"
+                      >
+                        Confirmar Aprovação
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {/* Rejection Modal */}
+            {rejectingApp && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+                <div className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-slate-100 space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div className="flex items-center gap-2 text-red-400">
+                      <UserX className="w-5 h-5" />
+                      <h3 className="text-base font-black text-white font-serif">
+                        RECUSAR INSCRIÇÃO
+                      </h3>
+                    </div>
+                    <button
+                      onClick={() => setRejectingApp(null)}
+                      className="p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-lg"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-slate-300">
+                    Deseja marcar a inscrição de{' '}
+                    <strong className="text-white">{rejectingApp.fullName}</strong> como recusada?
+                  </p>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1">
+                      Motivo / Observação Interna (Opcional):
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Ex: Posição já preenchida nesta temporada, idade ou indisponibilidade de horário..."
+                      value={rejectReason}
+                      onChange={(e) => setRejectReason(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 focus:border-red-500 rounded-xl p-3 text-xs text-white outline-none resize-none"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setRejectingApp(null)}
+                      className="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await rejectAthleteApplication(rejectingApp.id, rejectReason);
+                        showStatus('Inscrição marcada como recusada.');
+                        setRejectingApp(null);
+                      }}
+                      className="flex-1 py-2 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-red-500/20"
+                    >
+                      Confirmar Recusa
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Detailed View Modal */}
+            {selectedAppDetail && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+                <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <UserPlus className="w-5 h-5 text-amber-400" />
+                      <h3 className="text-lg font-black text-white font-serif">
+                        FICHA COMPLETA DO ATLETA
+                      </h3>
+                    </div>
+                    <button
+                      onClick={() => setSelectedAppDetail(null)}
+                      className="p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-lg"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                    <img
+                      src={
+                        selectedAppDetail.photoUrl ||
+                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'
+                      }
+                      alt={selectedAppDetail.fullName}
+                      className="w-20 h-20 rounded-2xl object-cover border-2 border-amber-500/40"
+                    />
+                    <div className="space-y-1">
+                      <h4 className="font-extrabold text-white text-lg">
+                        {selectedAppDetail.fullName}
+                      </h4>
+                      {selectedAppDetail.nickname && (
+                        <p className="text-xs text-amber-400 font-bold italic">
+                          "{selectedAppDetail.nickname}"
+                        </p>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                          {selectedAppDetail.age} anos
+                        </span>
+                        <span className="text-xs text-slate-400">
+                          {selectedAppDetail.position}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                        WhatsApp / Telefone
+                      </span>
+                      <a
+                        href={`https://wa.me/55${selectedAppDetail.phone.replace(/\D/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-green-400 font-bold hover:underline flex items-center gap-1 mt-0.5"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        {selectedAppDetail.phone}
+                      </a>
+                    </div>
+
+                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                        E-mail
+                      </span>
+                      <span className="text-white font-medium truncate block mt-0.5">
+                        {selectedAppDetail.email}
+                      </span>
+                    </div>
+
+                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                        Cidade / Localidade
+                      </span>
+                      <span className="text-white font-medium block mt-0.5">
+                        {selectedAppDetail.city}
+                      </span>
+                    </div>
+
+                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                        Pé Preferido / Camisa
+                      </span>
+                      <span className="text-white font-medium block mt-0.5">
+                        {selectedAppDetail.preferredFoot} • #{selectedAppDetail.preferredNumber || 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs space-y-1">
+                    <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                      Histórico Esportivo & Experiência
+                    </span>
+                    <p className="text-slate-300 leading-relaxed">
+                      {selectedAppDetail.experience || 'Sem observações adicionais.'}
+                    </p>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      onClick={() => setSelectedAppDetail(null)}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl"
+                    >
+                      Fechar
+                    </button>
+                    {selectedAppDetail.status !== 'APPROVED' && (
+                      <button
+                        onClick={() => {
+                          const appToApprove = selectedAppDetail;
+                          setSelectedAppDetail(null);
+                          setApprovingApp(appToApprove);
+                          setApproveOverrides({
+                            number: appToApprove.preferredNumber || 99,
+                            position:
+                              (appToApprove.position as Player['position']) || 'Meio-Campo',
+                            bio:
+                              appToApprove.experience ||
+                              `Atleta aprovado na seletiva em ${new Date().toLocaleDateString(
+                                'pt-BR'
+                              )}.`,
+                          });
+                        }}
+                        className="px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-slate-950 font-black text-xs uppercase rounded-xl flex items-center gap-1.5 shadow-lg shadow-green-500/20"
+                      >
+                        <UserCheck className="w-4 h-4" />
+                        <span>Aprovar Atleta</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1636,8 +2601,161 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         )}
 
         {/* ==========================================================
-            TAB 6: CONFIGURAÇÕES & BACKUP
+            TAB 6: LINHA DO TEMPO
            ========================================================== */}
+        {activeTab === 'timeline' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 rounded-3xl">
+              <div>
+                <h2 className="text-xl font-black text-white font-serif flex items-center gap-2">
+                  <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+                  <span>Gerenciar Linha do Tempo</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  Adicione e edite os marcos históricos desde a fundação do clube em 17/12/2017.
+                </p>
+              </div>
+
+              <button
+                onClick={openCreateTimelineEvent}
+                className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-5 py-3 rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Novo Marco Histórico</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {timelineEvents.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-lg hover:border-slate-700 transition-colors space-y-4"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-md">
+                        📅 {item.year}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-white text-base font-serif">{item.title}</h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
+                    {item.imageUrl && (
+                      <div className="mt-2 rounded-xl overflow-hidden border border-slate-800 max-h-36">
+                        <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => openEditTimelineEvent(item)}
+                      className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Editar</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (confirm(`Excluir o evento "${item.title}" da linha do tempo?`)) {
+                          deleteTimelineEvent(item.id);
+                          showStatus('Evento removido da linha do tempo!');
+                        }
+                      }}
+                      className="bg-red-500/15 hover:bg-red-500/30 text-red-400 border border-red-500/30 px-2.5 py-1.5 rounded-lg text-xs font-bold"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==========================================================
+            TAB 7: GALERIA DE CONQUISTAS & TAÇAS (TROPHIES)
+           ========================================================== */}
+        {activeTab === 'trophies' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 rounded-3xl">
+              <div>
+                <h2 className="text-xl font-black text-white font-serif flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-400" />
+                  <span>Gerenciar Galeria de Conquistas & Taças</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  Cadastre títulos, troféus e premiações conquistadas pelo Old Boys FC.
+                </p>
+              </div>
+
+              <button
+                onClick={openCreateTrophy}
+                className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-5 py-3 rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Nova Conquista / Troféu</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {trophies.map((trophy) => (
+                <div
+                  key={trophy.id}
+                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-lg hover:border-slate-700 transition-colors space-y-4"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                        <Trophy className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-black text-amber-400 bg-slate-950 px-2.5 py-1 rounded-md border border-slate-800">
+                        {trophy.year}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] uppercase font-extrabold text-amber-300/80 tracking-wider">
+                        {trophy.category}
+                      </span>
+                      <h3 className="font-bold text-white text-base font-serif">{trophy.title}</h3>
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">{trophy.description}</p>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => openEditTrophy(trophy)}
+                      className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Editar</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (confirm(`Excluir a conquista "${trophy.title}"?`)) {
+                          deleteTrophy(trophy.id);
+                          showStatus('Troféu removido da galeria!');
+                        }
+                      }}
+                      className="bg-red-500/15 hover:bg-red-500/30 text-red-400 border border-red-500/30 px-2.5 py-1.5 rounded-lg text-xs font-bold"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==========================================================
+            TAB 8: CONFIGURAÇÕES & BACKUP
+           ========================================================== */}
+        {activeTab === 'championships' && (
+          <AdminChampionshipsTab />
+        )}
+
         {activeTab === 'config' && (
           <div className="space-y-8 max-w-4xl">
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4">
@@ -1977,6 +3095,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   onChange={(url) => setPlayerForm({ ...playerForm, photoUrl: url })}
                   aspectRatio="square"
                 />
+              </div>
+
+              {/* Informações Pessoais / Físicas */}
+              <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-950 rounded-2xl border border-slate-800">
+                <div>
+                  <label className="block text-xs font-bold text-amber-300 mb-1">
+                    Idade (Anos) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min="15"
+                    max="99"
+                    value={playerForm.age}
+                    onChange={(e) => setPlayerForm({ ...playerForm, age: Number(e.target.value) })}
+                    placeholder="Ex: 38"
+                    className="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2 text-xs text-amber-400 font-extrabold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                    No Clube Desde
+                  </label>
+                  <input
+                    type="number"
+                    min="2000"
+                    max="2035"
+                    value={playerForm.joinedYear}
+                    onChange={(e) => setPlayerForm({ ...playerForm, joinedYear: Number(e.target.value) })}
+                    placeholder="Ex: 2017"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                    Pé Preferido
+                  </label>
+                  <select
+                    value={playerForm.favoriteLeg}
+                    onChange={(e) =>
+                      setPlayerForm({
+                        ...playerForm,
+                        favoriteLeg: e.target.value as Player['favoriteLeg'],
+                      })
+                    }
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold"
+                  >
+                    <option value="Destro">Destro</option>
+                    <option value="Canhoto">Canhoto</option>
+                    <option value="Ambidestro">Ambidestro</option>
+                  </select>
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -2572,6 +3742,192 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   className="w-2/3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-lg"
                 >
                   {isCreatingGalleryItem ? 'Adicionar Foto' : 'Salvar Alterações'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 6. TIMELINE EVENT MODAL */}
+      {(isCreatingTimelineEvent || editingTimelineEvent) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <h3 className="text-lg font-black text-white font-serif flex items-center gap-2">
+                <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+                <span>
+                  {isCreatingTimelineEvent ? 'Novo Marco na Linha do Tempo' : 'Editar Marco Histórico'}
+                </span>
+              </h3>
+              <button
+                onClick={() => {
+                  setIsCreatingTimelineEvent(false);
+                  setEditingTimelineEvent(null);
+                }}
+                className="text-slate-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTimelineEvent} className="space-y-4 text-left">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Ano / Data *</label>
+                  <input
+                    required
+                    type="text"
+                    value={timelineForm.year}
+                    onChange={(e) => setTimelineForm({ ...timelineForm, year: e.target.value })}
+                    placeholder="Ex: 2017 (17/12)"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-amber-400 font-bold"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Título do Marco *</label>
+                  <input
+                    required
+                    type="text"
+                    value={timelineForm.title}
+                    onChange={(e) => setTimelineForm({ ...timelineForm, title: e.target.value })}
+                    placeholder="Ex: Fundação do Old Boys FC"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Descrição Detalhada *</label>
+                <textarea
+                  required
+                  rows={4}
+                  value={timelineForm.description}
+                  onChange={(e) => setTimelineForm({ ...timelineForm, description: e.target.value })}
+                  placeholder="Escreva a história deste momento da nossa trajetória..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <ImageUploadField
+                  label="Foto Ilustrativa (Opcional)"
+                  value={timelineForm.imageUrl}
+                  onChange={(url) => setTimelineForm({ ...timelineForm, imageUrl: url })}
+                  aspectRatio="landscape"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCreatingTimelineEvent(false);
+                    setEditingTimelineEvent(null);
+                  }}
+                  className="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs uppercase"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="w-2/3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-lg"
+                >
+                  {isCreatingTimelineEvent ? 'Salvar Marco Histórico' : 'Salvar Alterações'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 7. TROPHY MODAL */}
+      {(isCreatingTrophy || editingTrophy) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <h3 className="text-lg font-black text-white font-serif flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-400" />
+                <span>
+                  {isCreatingTrophy ? 'Cadastrar Nova Conquista' : 'Editar Troféu / Conquista'}
+                </span>
+              </h3>
+              <button
+                onClick={() => {
+                  setIsCreatingTrophy(false);
+                  setEditingTrophy(null);
+                }}
+                className="text-slate-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTrophy} className="space-y-4 text-left">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Ano *</label>
+                  <input
+                    required
+                    type="text"
+                    value={trophyForm.year}
+                    onChange={(e) => setTrophyForm({ ...trophyForm, year: e.target.value })}
+                    placeholder="Ex: 2026"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-amber-400 font-bold"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Categoria / Torneio *</label>
+                  <input
+                    required
+                    type="text"
+                    value={trophyForm.category}
+                    onChange={(e) => setTrophyForm({ ...trophyForm, category: e.target.value })}
+                    placeholder="Ex: Campeonato Estadual Master"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Título da Conquista *</label>
+                <input
+                  required
+                  type="text"
+                  value={trophyForm.title}
+                  onChange={(e) => setTrophyForm({ ...trophyForm, title: e.target.value })}
+                  placeholder="Ex: Campeão Invicto Sul-Americano"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Descrição / Detalhes da Campanha</label>
+                <textarea
+                  rows={3}
+                  value={trophyForm.description}
+                  onChange={(e) => setTrophyForm({ ...trophyForm, description: e.target.value })}
+                  placeholder="Descreva a campanha vitoriosa, placar da final ou destaques..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCreatingTrophy(false);
+                    setEditingTrophy(null);
+                  }}
+                  className="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs uppercase"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="w-2/3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase shadow-lg"
+                >
+                  {isCreatingTrophy ? 'Salvar Conquista' : 'Salvar Alterações'}
                 </button>
               </div>
             </form>

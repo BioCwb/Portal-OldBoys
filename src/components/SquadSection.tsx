@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
-import { Users, Shield, Award, ChevronRight, UserCheck } from 'lucide-react';
+import { Users, Shield, Award, ChevronRight, UserCheck, UserPlus, Sparkles } from 'lucide-react';
 import { useClubData } from '../context/ClubDataContext';
 import { Player } from '../types';
 import { PlayerModal } from './PlayerModal';
 
-export const SquadSection: React.FC = () => {
+interface SquadSectionProps {
+  onOpenAthleteRegistration?: () => void;
+}
+
+export const SquadSection: React.FC<SquadSectionProps> = ({ onOpenAthleteRegistration }) => {
   const { squadPlayers } = useClubData();
   const [selectedPosition, setSelectedPosition] = useState<string>('Todos');
   const [activePlayer, setActivePlayer] = useState<Player | null>(null);
@@ -35,21 +39,33 @@ export const SquadSection: React.FC = () => {
             </p>
           </div>
 
-          {/* Position Filters */}
-          <div className="flex flex-wrap items-center gap-2">
-            {positions.map((pos) => (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            {onOpenAthleteRegistration && (
               <button
-                key={pos}
-                onClick={() => setSelectedPosition(pos)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  selectedPosition === pos
-                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                    : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
-                }`}
+                onClick={onOpenAthleteRegistration}
+                className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-4 py-2 rounded-xl text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-amber-500/20 transition-all hover:scale-105"
               >
-                {pos}
+                <UserPlus className="w-4 h-4" />
+                <span>Quero Jogar no Clube</span>
               </button>
-            ))}
+            )}
+
+            {/* Position Filters */}
+            <div className="flex flex-wrap items-center gap-2">
+              {positions.map((pos) => (
+                <button
+                  key={pos}
+                  onClick={() => setSelectedPosition(pos)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    selectedPosition === pos
+                      ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                      : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+                  }`}
+                >
+                  {pos}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -108,7 +124,7 @@ export const SquadSection: React.FC = () => {
                     <span className="text-[9px] text-slate-400 uppercase font-bold">Gols</span>
                   </div>
                   <div>
-                    <span className="block font-black text-amber-400">{player.age}y</span>
+                    <span className="block font-black text-amber-400">{player.age} anos</span>
                     <span className="text-[9px] text-slate-400 uppercase font-bold">Idade</span>
                   </div>
                 </div>
@@ -122,6 +138,33 @@ export const SquadSection: React.FC = () => {
             </div>
           ))}
         </div>
+
+        {/* Recruitment Banner CTA */}
+        {onOpenAthleteRegistration && (
+          <div className="mt-12 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/40 to-slate-900 border border-amber-500/30 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl -z-0 pointer-events-none" />
+            <div className="relative z-10 space-y-2 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>SELETIVA & INSCRIÇÕES ABERTAS</span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black font-serif text-white">
+                QUER VESTIR O MANTO DO OLDBOYS FC?
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
+                Faça o seu cadastro de atleta diretamente pelo site. Sua ficha será avaliada pela diretoria e comissão técnica para aprovação e inclusão no elenco oficial!
+              </p>
+            </div>
+
+            <button
+              onClick={onOpenAthleteRegistration}
+              className="relative z-10 shrink-0 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-6 py-3.5 rounded-2xl text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2.5 shadow-xl shadow-amber-500/20 transition-all hover:scale-105"
+            >
+              <UserPlus className="w-5 h-5" />
+              <span>Cadastrar Minha Ficha</span>
+            </button>
+          </div>
+        )}
 
       </div>
 
